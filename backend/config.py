@@ -15,7 +15,11 @@ class Config:
     # Allow requests from the React + Vite development server
     CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:5173")
 
-    # Placeholders for future Firebase Firestore and Gemini API integration
+    # Gemini AI configuration
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    GEMINI_TIMEOUT_SECONDS = int(os.getenv("GEMINI_TIMEOUT_SECONDS", 30))
+
+    # Firebase Firestore configuration
     FIREBASE_CREDENTIALS_PATH = os.getenv("FIREBASE_CREDENTIALS_PATH", "")
     FIREBASE_PROJECT_ID = os.getenv("FIREBASE_PROJECT_ID", "")
