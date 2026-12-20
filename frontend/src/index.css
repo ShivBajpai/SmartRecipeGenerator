@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  /* Modern food-tech color palette */
+  --color-cream: #fbf7f0;
+  --color-cream-dark: #f2ebe0;
+  --color-sand: #e7ddcd;
+
+  --color-sage: #58785f;
+  --color-sage-dark: #435e49;
+  --color-sage-light: #e6efe7;
+
+  --color-apricot: #e8844c;
+  --color-apricot-dark: #d16e37;
+  --color-apricot-light: #fceee5;
+
+  --color-ink: #243028;
+  --color-ink-muted: #5a675d;
+
+  /* Typography */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-cream);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+}
