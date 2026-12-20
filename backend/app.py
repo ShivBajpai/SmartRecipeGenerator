@@ -2,7 +2,7 @@ from flask import Flask
 from flask_cors import CORS
 
 from config import Config
-from routes import health_bp
+from routes import health_bp, ingredients_bp
 from utils import register_error_handlers
 
 
@@ -19,6 +19,7 @@ def create_app(config_class=Config) -> Flask:
 
     # Register route blueprints
     app.register_blueprint(health_bp)
+    app.register_blueprint(ingredients_bp)
 
     # Register consistent JSON error handlers
     register_error_handlers(app)
