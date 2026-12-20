@@ -1,0 +1,32 @@
+from flask import Flask
+from flask_cors import CORS
+
+from config import Config
+from routes import health_bp
+from utils import register_error_handlers
+
+
+def create_app(config_class=Config) -> Flask:
+    """Create and configure the Flask application."""
+    app = Flask(__name__)
+    app.config.from_object(config_class)
+
+    # Enable CORS for the React development server
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": app.config["CORS_ORIGIN"]}},
+    )
+
+    # Register route blueprints
+    app.register_blueprint(health_bp)
+
+    # Register consistent JSON error handlers
+    register_error_handlers(app)
+
+    return app
+
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=app.config["PORT"], debug=app.config["DEBUG"])
