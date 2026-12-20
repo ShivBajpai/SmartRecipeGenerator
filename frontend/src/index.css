@@ -1,25 +1,40 @@
 @import "tailwindcss";
 
 @theme {
-  /* Modern food-tech color palette */
-  --color-cream: #fbf7f0;
-  --color-cream-dark: #f2ebe0;
-  --color-sand: #e7ddcd;
+  /* Refined food-tech palette: warm ivory, sage & forest green, subtle terracotta/peach */
+  --color-cream: #f9f6f0;
+  --color-cream-dark: #f1ece2;
+  --color-sand: #e5ddd0;
+  --color-sand-strong: #d5c9b7;
 
-  --color-sage: #58785f;
-  --color-sage-dark: #435e49;
-  --color-sage-light: #e6efe7;
+  --color-sage: #3f6249;
+  --color-sage-dark: #2e4a36;
+  --color-sage-light: #ebf2ec;
+  --color-sage-soft: #d9e7dc;
 
-  --color-apricot: #e8844c;
-  --color-apricot-dark: #d16e37;
-  --color-apricot-light: #fceee5;
+  --color-apricot: #d96e3c;
+  --color-apricot-dark: #be5a2b;
+  --color-apricot-light: #fbf0ea;
 
-  --color-ink: #243028;
-  --color-ink-muted: #5a675d;
+  --color-danger: #b5453b;
+  --color-danger-dark: #96362e;
+  --color-danger-light: #faeceb;
+
+  --color-amber: #a86b16;
+  --color-amber-light: #fcf3e1;
+
+  --color-ink: #1c2b22;
+  --color-ink-muted: #5c685f;
+  --color-ink-subtle: #7c877f;
 
   /* Typography */
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  /* Soft realistic shadows */
+  --shadow-card: 0 1px 2px rgba(28, 43, 34, 0.04), 0 4px 16px rgba(28, 43, 34, 0.03);
+  --shadow-card-hover: 0 2px 6px rgba(28, 43, 34, 0.05), 0 12px 28px rgba(28, 43, 34, 0.06);
+  --shadow-modal: 0 24px 64px rgba(28, 43, 34, 0.16), 0 4px 12px rgba(28, 43, 34, 0.08);
 }
 
 @layer base {
@@ -29,6 +44,7 @@
     font-family: var(--font-sans);
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
@@ -38,7 +54,37 @@
     background-color: var(--color-cream);
   }
 
-  h1, h2, h3 {
+  h1,
+  h2,
+  h3 {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+/* Subtle custom scrollbars for sidebar and modal dialogs */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(92, 104, 95, 0.22);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(92, 104, 95, 0.36);
 }
