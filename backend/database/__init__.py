@@ -1,5 +1,31 @@
 """
 Database package.
 
-Add database client initialization and queries (e.g., Firebase Firestore) here.
+Exports Firebase Admin SDK initialization and user-scoped Firestore helpers.
 """
+
+from .firebase import (
+    ALLOWED_USER_SUBCOLLECTIONS,
+    FirebaseInitializationError,
+    FirestoreOperationError,
+    add_user_document,
+    check_firestore_connection,
+    delete_user_document,
+    get_firestore_client,
+    get_user_documents,
+    initialize_firebase,
+    update_user_document,
+)
+
+__all__ = [
+    "ALLOWED_USER_SUBCOLLECTIONS",
+    "FirebaseInitializationError",
+    "FirestoreOperationError",
+    "add_user_document",
+    "check_firestore_connection",
+    "delete_user_document",
+    "get_firestore_client",
+    "get_user_documents",
+    "initialize_firebase",
+    "update_user_document",
+]
