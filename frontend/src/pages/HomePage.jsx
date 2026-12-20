@@ -7,6 +7,7 @@ import {
   SparklesIcon,
   UtensilsIcon,
 } from '../components/Icons'
+import { useIngredients } from '../hooks/useIngredients'
 import {
   SAMPLE_DASHBOARD_SUMMARY,
   SAMPLE_RECENTLY_VIEWED_RECIPES,
@@ -25,6 +26,7 @@ const QUICK_LINKS = [
   {
     id: 'leftovers',
     title: 'Leftover Manager',
+    description: 'Track leftovers and keep an eye on upcoming dates.',
     description: 'Track leftovers and use ingredients before they expire.',
     path: '/leftovers',
     icon: 'leftovers',
@@ -41,6 +43,55 @@ const QUICK_LINKS = [
 ]
 
 /**
+ * Refined Dashboard landing page rendered at "/".
+ * Ingredients count stays synchronized with local kitchen inventory.
+ */
+function HomePage() {
+  const { ingredients, soonExpiringCount } = useIngredients()
+  const hasRecentRecipes = SAMPLE_RECENTLY_VIEWED_RECIPES.length > 0
+
+  const summaryCards = SAMPLE_DASHBOARD_SUMMARY.map((card) => {
+    if (card.id === 'ingredients') {
+      const count = ingredients.length
+      return {
+        ...card,
+        value: count,
+        caption:
+          count === 0
+            ? 'No items added yet'
+            : soonExpiringCount > 0
+              ? `${soonExpiringCount} with dates in ≤ 3 days`
+              : 'Kitchen inventory synced',
+      }
+    }
+    return card
+  })
+
+  return (
+    <div className="space-y-7">
+      {/* Editorial welcome hero */}
+      <section className="rounded-3xl border border-sand bg-white p-6 shadow-[var(--shadow-card)] sm:p-8 lg:p-9">
+        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-sage/15 bg-sage-light px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-dark">
+              <span className="h-1.5 w-1.5 rounded-full bg-sage" />
+              Kitchen Dashboard
+            </span>
+
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-[2.35rem] sm:leading-[1.15]">
+              Welcome back, <span className="text-sage">{SAMPLE_USER_PROFILE.name}</span>.
+            </h1>
+
+            <p className="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+              Keep your pantry organized, turn available ingredients into thoughtful meals,
+              and stay ahead of what needs to be used next.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-2.5">
+              <Link to="/recipes">
+                <Button variant="primary" size="lg">
+                  <SparklesIcon className="h-4 w-4" />
+                  <span>Generate Recipe</span>
  * Main Dashboard landing page rendered at "/".
  * Displays a welcome hero, summary cards, recently viewed recipes
  * (with an empty state when none exist yet), and quick links.
@@ -89,6 +140,8 @@ function HomePage() {
               </Link>
               <Link to="/ingredients">
                 <Button variant="outline" size="lg">
+                  <PlusIcon className="h-4 w-4" />
+                  <span>Manage Ingredients</span>
                   <span className="inline-flex items-center gap-2">
                     <PlusIcon className="h-5 w-5" />
                     <span>Add Ingredients</span>
@@ -98,6 +151,17 @@ function HomePage() {
             </div>
           </div>
 
+          <div className="hidden w-56 shrink-0 rounded-2xl border border-sand/80 bg-cream/75 p-5 text-center lg:block">
+            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-apricot-light text-apricot-dark">
+              <UtensilsIcon className="h-6 w-6" />
+            </span>
+            <p className="mt-3 font-display text-base font-bold text-ink">
+              Cook with what you have
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              {ingredients.length}{' '}
+              {ingredients.length === 1 ? 'ingredient is' : 'ingredients are'} currently
+              logged in your kitchen.
           <div className="hidden shrink-0 rounded-2xl border border-sand/80 bg-cream/90 p-5 lg:flex lg:flex-col lg:items-center lg:text-center lg:w-52">
             <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-apricot-light text-apricot-dark shadow-sm">
               <UtensilsIcon className="h-7 w-7" />
@@ -114,6 +178,12 @@ function HomePage() {
 
       {/* Summary cards */}
       <section aria-labelledby="summary-heading">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="summary-heading" className="text-xl font-bold text-ink">
+            Kitchen Summary
+          </h2>
+          <span className="text-xs font-medium text-ink-subtle">
+            Local frontend preview
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 id="summary-heading" className="text-xl font-bold text-ink sm:text-2xl">
             Kitchen Summary
@@ -124,6 +194,7 @@ function HomePage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {summaryCards.map((card) => {
           {SAMPLE_DASHBOARD_SUMMARY.map((card) => {
             const isSage = card.accent === 'sage'
             const iconBoxClass = isSage
@@ -135,6 +206,14 @@ function HomePage() {
               <Link
                 key={card.id}
                 to={card.path}
+                className="group flex flex-col rounded-2xl border border-sand bg-white p-5 shadow-[var(--shadow-card)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sand-strong hover:shadow-[var(--shadow-card-hover)] focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/20"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium uppercase tracking-wider text-ink-subtle">
+                      {card.label}
+                    </p>
+                    <p className="mt-2 font-display text-4xl font-bold leading-none text-ink">
                 className="group flex flex-col rounded-2xl border border-sand bg-white p-6 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-sage/40 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/30"
               >
                 <div className="flex items-start justify-between gap-3">
@@ -145,6 +224,18 @@ function HomePage() {
                     </p>
                   </div>
                   <span
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconBoxClass}`}
+                  >
+                    <NavIcon name={card.icon} className="h-5 w-5" />
+                  </span>
+                </div>
+
+                <div className="mt-5 flex items-center justify-between gap-2 border-t border-sand/60 pt-3 text-xs">
+                  <span className="truncate text-ink-muted">{card.caption}</span>
+                  <span
+                    className={`inline-flex shrink-0 items-center gap-1 font-semibold ${linkColorClass}`}
+                  >
+                    View
                     className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${iconBoxClass}`}
                   >
                     <NavIcon name={card.icon} className="h-6 w-6" />
@@ -168,6 +259,13 @@ function HomePage() {
 
       {/* Recently viewed recipes */}
       <section aria-labelledby="recent-recipes-heading">
+        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="recent-recipes-heading" className="text-xl font-bold text-ink">
+              Recently Viewed Recipes
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted sm:text-sm">
+              Pick up where you left off with dishes you recently explored.
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2
@@ -182,6 +280,9 @@ function HomePage() {
           </div>
           <Link
             to="/history"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-sage hover:text-sage-dark"
+          >
+            <span>Full history</span>
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-sage hover:text-sage-dark"
           >
             <span>View history</span>
@@ -194,6 +295,7 @@ function HomePage() {
             {SAMPLE_RECENTLY_VIEWED_RECIPES.map((recipe) => (
               <article
                 key={recipe.id}
+                className="rounded-2xl border border-sand bg-white p-5 shadow-[var(--shadow-card)]"
                 className="rounded-2xl border border-sand bg-white p-5 shadow-sm"
               >
                 <h3 className="text-lg font-bold text-ink">{recipe.title}</h3>
@@ -202,6 +304,40 @@ function HomePage() {
             ))}
           </div>
         ) : (
+          <div className="rounded-2xl border border-dashed border-sand-strong/70 bg-white px-6 py-10 text-center shadow-[var(--shadow-card)] sm:px-10">
+            <span className="mx-auto inline-flex h-13 w-13 items-center justify-center rounded-2xl bg-sage-light text-sage-dark">
+              <UtensilsIcon className="h-6 w-6" />
+            </span>
+
+            <h3 className="mt-4 text-lg font-bold text-ink">
+              No recently viewed recipes yet
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-muted">
+              Once you generate and open recipes based on your kitchen ingredients, they
+              will appear here for quick access.
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <Link to="/recipes">
+                <Button variant="secondary">
+                  <SparklesIcon className="h-4 w-4" />
+                  <span>Generate Your First Recipe</span>
+                </Button>
+              </Link>
+              <Link to="/ingredients">
+                <Button variant="outline">Open My Ingredients</Button>
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* Quick access */}
+      <section aria-labelledby="quick-access-heading">
+        <h2 id="quick-access-heading" className="mb-3.5 text-xl font-bold text-ink">
+          Quick Kitchen Tools
+        </h2>
+
           <div className="rounded-3xl border border-dashed border-sand bg-white px-6 py-12 text-center shadow-sm sm:px-10">
             <span className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-sage-light text-sage-dark">
               <UtensilsIcon className="h-8 w-8" />
@@ -249,6 +385,10 @@ function HomePage() {
               <Link
                 key={item.id}
                 to={item.path}
+                className="group flex items-start gap-3.5 rounded-2xl border border-sand bg-white p-5 shadow-[var(--shadow-card)] transition-all duration-150 hover:border-sand-strong hover:shadow-[var(--shadow-card-hover)] focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/20"
+              >
+                <span
+                  className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconBoxClass}`}
                 className="group flex items-start gap-4 rounded-2xl border border-sand bg-white p-5 shadow-sm transition-all duration-150 hover:border-sage/40 hover:shadow-md focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/30"
               >
                 <span
@@ -257,6 +397,10 @@ function HomePage() {
                   <NavIcon name={item.icon} className="h-5 w-5" />
                 </span>
                 <div className="min-w-0">
+                  <h3 className="text-[15px] font-bold text-ink transition-colors group-hover:text-sage-dark">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-muted sm:text-[13px]">
                   <h3 className="text-base font-bold text-ink transition-colors group-hover:text-sage-dark">
                     {item.title}
                   </h3>
