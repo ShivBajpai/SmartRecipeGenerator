@@ -13,6 +13,7 @@ from .gemini_service import (
     test_gemini_connection,
     validate_json_response,
 )
+from .ingredient_service import identify_ingredients_from_image
 
 __all__ = [
     "ALLOWED_IMAGE_MIME_TYPES",
@@ -20,6 +21,7 @@ __all__ = [
     "GeminiServiceError",
     "generate_content",
     "get_gemini_client",
+    "identify_ingredients_from_image",
     "test_gemini_connection",
     "validate_json_response",
 ]

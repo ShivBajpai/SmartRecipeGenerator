@@ -15,6 +15,10 @@ class Config:
     # Allow requests from the React + Vite development server
     CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:5173")
 
+    # Upload limits
+    MAX_IMAGE_SIZE_MB = int(os.getenv("MAX_IMAGE_SIZE_MB", 5))
+    MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
+
     # Gemini AI configuration
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
     GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
