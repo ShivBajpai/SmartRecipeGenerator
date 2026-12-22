@@ -26,6 +26,7 @@ from .leftover_service import (
     recommend_leftover_recipes,
 )
 from .recipe_service import calculate_ingredient_match, generate_recipes
+from .shopping_list_service import calculate_missing_shopping_items, normalize_unit
 
 __all__ = [
     "ALLOWED_IMAGE_MIME_TYPES",
@@ -35,12 +36,14 @@ __all__ = [
     "adjust_servings",
     "answer_cooking_question",
     "calculate_ingredient_match",
+    "calculate_missing_shopping_items",
     "compute_expiry_info",
     "enrich_and_sort_leftovers",
     "generate_content",
     "generate_recipes",
     "get_gemini_client",
     "identify_ingredients_from_image",
+    "normalize_unit",
     "recommend_leftover_recipes",
     "suggest_substitutes",
     "test_gemini_connection",
