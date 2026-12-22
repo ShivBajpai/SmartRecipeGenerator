@@ -108,6 +108,7 @@ function ActiveCookingWorkspace({
       currentStepIndex,
       completedStepIndexes: completedSteps,
       servings,
+      fromLeftovers: Boolean(recipe.fromLeftovers),
       status:
         totalSteps > 0 && completedSteps.length >= totalSteps
           ? 'completed'
@@ -125,7 +126,10 @@ function ActiveCookingWorkspace({
       setCompletedSteps(next)
       if (totalSteps > 0 && next.length === totalSteps) {
         setIsFinished(true)
-        onMarkCompleted(recipe, { servings })
+        onMarkCompleted(recipe, {
+          servings,
+          fromLeftovers: Boolean(recipe.fromLeftovers),
+        })
       }
     },
     [completedSteps, totalSteps, onMarkCompleted, recipe, servings],
@@ -143,7 +147,10 @@ function ActiveCookingWorkspace({
     const allDone = Array.from({ length: totalSteps }, (_, idx) => idx)
     setCompletedSteps(allDone)
     setIsFinished(true)
-    onMarkCompleted(recipe, { servings })
+    onMarkCompleted(recipe, {
+      servings,
+      fromLeftovers: Boolean(recipe.fromLeftovers),
+    })
   }
 
   const handleConfirmRestart = () => {

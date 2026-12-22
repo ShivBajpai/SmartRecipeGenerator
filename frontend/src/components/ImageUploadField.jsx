@@ -8,7 +8,12 @@ import { ImageIcon, TrashIcon, UploadIcon } from './Icons'
  * Frontend-only image upload field with drag-and-drop support,
  * format/size validation, live preview, replace, and remove actions.
  */
-function ImageUploadField({ imageDataUrl, imageName, onChange }) {
+function ImageUploadField({
+  imageDataUrl,
+  imageName,
+  onChange,
+  label = 'Ingredient photo',
+}) {
   const inputRef = useRef(null)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState('')
@@ -67,7 +72,7 @@ function ImageUploadField({ imageDataUrl, imageName, onChange }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <label className="text-sm font-medium text-ink">
-          Ingredient photo{' '}
+          {label}{' '}
           <span className="font-normal text-ink-subtle">(optional)</span>
         </label>
         <span className="text-[11px] font-medium text-ink-subtle">

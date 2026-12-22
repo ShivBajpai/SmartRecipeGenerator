@@ -107,6 +107,7 @@ export function useCookingProgress() {
           status === 'completed'
             ? existing?.completedAt || now
             : null,
+        fromLeftovers: Boolean(updates.fromLeftovers ?? existing?.fromLeftovers),
       }
 
       const rest = prev.filter((item) => item.recipeId !== recipe.id)
@@ -117,7 +118,7 @@ export function useCookingProgress() {
   }, [])
 
   const markSessionCompleted = useCallback(
-    (recipe, { servings } = {}) => {
+    (recipe, { servings, fromLeftovers } = {}) => {
       if (!recipe || !recipe.id) return
       const totalSteps = Array.isArray(recipe.steps) ? recipe.steps.length : 0
       const allIndexes = Array.from({ length: totalSteps }, (_, idx) => idx)
@@ -126,6 +127,7 @@ export function useCookingProgress() {
         completedStepIndexes: allIndexes,
         servings,
         status: 'completed',
+        fromLeftovers: Boolean(fromLeftovers || recipe.fromLeftovers),
       })
     },
     [upsertSession],
@@ -177,10 +179,16 @@ export function useCookingProgress() {
     [sessions],
   )
 
+  const leftoverCompletedCount = useMemo(
+    () => completedSessions.filter((item) => item.fromLeftovers).length,
+    [completedSessions],
+  )
+
   return {
     sessions,
     inProgressSessions,
     completedSessions,
+    leftoverCompletedCount,
     getSession,
     upsertSession,
     markSessionCompleted,

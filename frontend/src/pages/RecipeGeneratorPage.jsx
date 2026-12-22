@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import Button from '../components/Button'
 import {
   AlertCircleIcon,
@@ -50,23 +50,59 @@ import {
  * serving scaling, and persistent Favourites.
  */
 function RecipeGeneratorPage() {
+  const location = useLocation()
+  const preselectedFromState = Array.isArray(location.state?.preselectedIngredients)
+    ? location.state.preselectedIngredients
+    : null
+
   const { ingredients: pantryIngredients, addIngredient } = useIngredients()
   const { isFavourite, toggleFavourite } = useFavourites()
   const { recordViewedRecipe } = useRecentRecipes()
 
   const resultsRef = useRef(null)
 
-  // Manual ad-hoc ingredients added directly on the generator page
-  const [customIngredients, setCustomIngredients] = useState([])
+  // Manual ad-hoc ingredients added directly on the generator page (or passed from Leftovers)
+  const [customIngredients, setCustomIngredients] = useState(() => {
+    if (!preselectedFromState) return []
+    const pantryKeys = new Set(
+      pantryIngredients.map((item) => item.name.trim().toLowerCase()),
+    )
+    const seen = new Set()
+    const extras = []
+    for (const raw of preselectedFromState) {
+      const trimmed = String(raw || '').trim()
+      const key = trimmed.toLowerCase()
+      if (!trimmed || pantryKeys.has(key) || seen.has(key)) continue
+      seen.add(key)
+      extras.push({
+        id: `leftover_handoff_${key.replace(/\s+/g, '_')}`,
+        name: trimmed,
+        category: 'Others',
+        quantity: 1,
+        unit: 'pieces',
+        expiryDate: '',
+      })
+    }
+    return extras
+  })
   const [manualInput, setManualInput] = useState('')
   const [saveToPantry, setSaveToPantry] = useState(true)
   const [manualError, setManualError] = useState('')
 
   // Search & selection state
   const [ingredientSearch, setIngredientSearch] = useState('')
-  const [selectedNames, setSelectedNames] = useState(() =>
-    pantryIngredients.map((item) => item.name),
-  )
+  const [selectedNames, setSelectedNames] = useState(() => {
+    if (preselectedFromState && preselectedFromState.length > 0) {
+      const seen = new Set()
+      return preselectedFromState.filter((raw) => {
+        const key = String(raw || '').trim().toLowerCase()
+        if (!key || seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+    }
+    return pantryIngredients.map((item) => item.name)
+  })
 
   // Preferences state
   const [preferences, setPreferences] = useState(DEFAULT_RECIPE_PREFERENCES)
