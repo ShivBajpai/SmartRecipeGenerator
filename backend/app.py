@@ -19,10 +19,16 @@ def create_app(config_class=Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_class)
 
-    # Enable CORS for the React development server
+    # Enable CORS for configured React frontend origin(s)
     CORS(
         app,
-        resources={r"/api/*": {"origins": app.config["CORS_ORIGIN"]}},
+        resources={
+            r"/api/*": {
+                "origins": app.config["CORS_ORIGINS"],
+                "methods": ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+                "allow_headers": ["Content-Type", "Authorization", "X-User-ID"],
+            }
+        },
     )
 
     # Register route blueprints

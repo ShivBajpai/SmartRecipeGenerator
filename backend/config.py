@@ -9,15 +9,20 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 class Config:
     """Base configuration for the Smart Recipe Generator backend."""
 
-    DEBUG = os.getenv("FLASK_DEBUG", "True").lower() in ("true", "1", "yes")
+    # Disabled by default for production safety; set FLASK_DEBUG=True locally if needed
+    DEBUG = os.getenv("FLASK_DEBUG", "False").lower() in ("true", "1", "yes")
     PORT = int(os.getenv("PORT", 5000))
 
-    # Allow requests from the React + Vite development server
-    CORS_ORIGIN = os.getenv("CORS_ORIGIN", "http://localhost:5173")
+    # Comma-separated list of allowed frontend origins for CORS
+    _raw_origins = os.getenv("CORS_ORIGIN", "http://localhost:5173")
+    CORS_ORIGINS = [origin.strip() for origin in _raw_origins.split(",") if origin.strip()]
+    CORS_ORIGIN = CORS_ORIGINS[0] if len(CORS_ORIGINS) == 1 else CORS_ORIGINS
 
-    # Upload limits
+    # Request and upload size limits
     MAX_IMAGE_SIZE_MB = int(os.getenv("MAX_IMAGE_SIZE_MB", 5))
     MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
+    MAX_REQUEST_SIZE_MB = int(os.getenv("MAX_REQUEST_SIZE_MB", 10))
+    MAX_CONTENT_LENGTH = MAX_REQUEST_SIZE_MB * 1024 * 1024
 
     # Gemini AI configuration
     GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
