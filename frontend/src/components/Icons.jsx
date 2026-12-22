@@ -363,6 +363,129 @@ export function ChevronDownIcon(props) {
   )
 }
 
+export function ClockIcon(props) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </IconBase>
+  )
+}
+
+export function UsersIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="3.5" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a3.5 3.5 0 0 1 0 6.75" />
+    </IconBase>
+  )
+}
+
+export function ChefHatIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z" />
+      <line x1="6" y1="17" x2="18" y2="17" />
+    </IconBase>
+  )
+}
+
+export function HeartFilledIcon(props) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={props.className || 'h-5 w-5'}
+      aria-hidden="true"
+    >
+      <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7 7-7Z" />
+    </svg>
+  )
+}
+
+export function CheckIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="m5 12 4.5 4.5L19 7" />
+    </IconBase>
+  )
+}
+
+export function XCircleIcon(props) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m9.5 9.5 5 5" />
+      <path d="m14.5 9.5-5 5" />
+    </IconBase>
+  )
+}
+
+export function RefreshIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+      <path d="M21 3v5h-5" />
+    </IconBase>
+  )
+}
+
+export function SlidersIcon(props) {
+  return (
+    <IconBase {...props}>
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+      <circle cx="9" cy="6" r="2" fill="currentColor" />
+      <circle cx="15" cy="12" r="2" fill="currentColor" />
+      <circle cx="8" cy="18" r="2" fill="currentColor" />
+    </IconBase>
+  )
+}
+
+export function FlameIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M12 22c4.1 0 7-2.8 7-6.6 0-3.1-1.9-5.6-4.2-7.8-.4 1.6-1.3 2.7-2.5 3.1.2-3.4-1.1-6.5-3.3-8.7C8.9 5.3 5 8.8 5 14.4 5 18.8 8 22 12 22Z" />
+    </IconBase>
+  )
+}
+
+export function GlobeIcon(props) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18" />
+      <path d="M12 3a14 14 0 0 1 0 18" />
+      <path d="M12 3a14 14 0 0 0 0 18" />
+    </IconBase>
+  )
+}
+
+export function MinusIcon(props) {
+  return (
+    <IconBase {...props}>
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </IconBase>
+  )
+}
+
+export function ArrowLeftIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M19 12H5" />
+      <path d="m12 19-7-7 7-7" />
+    </IconBase>
+  )
+}
+
 /**
  * Lookup map so navigation config can stay pure data while components
  * render the right SVG icon by name.
