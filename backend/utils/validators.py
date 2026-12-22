@@ -152,3 +152,56 @@ def validate_uploaded_image(
         )
 
     return image_bytes, mime_type
+
+
+def validate_recipe_generation_payload(data: Any) -> dict[str, Any]:
+    """Validate and normalize input payload for POST /api/recipes/generate."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    raw_ingredients = data.get("ingredients")
+    if not isinstance(raw_ingredients, list) or len(raw_ingredients) == 0:
+        raise ValidationError("ingredients must be a non-empty list of ingredient names.")
+
+    cleaned_ingredients: list[str] = []
+    seen: set[str] = set()
+    for item in raw_ingredients:
+        if not isinstance(item, str) or not item.strip():
+            raise ValidationError("Each ingredient must be a non-empty string.")
+        normalized = item.strip()
+        key = normalized.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned_ingredients.append(normalized)
+
+    cuisine = data.get("cuisine", "Any")
+    if cuisine is None or (isinstance(cuisine, str) and not cuisine.strip()):
+        cuisine = "Any"
+    elif not isinstance(cuisine, str):
+        raise ValidationError("cuisine must be a string.")
+    else:
+        cuisine = cuisine.strip()
+
+    diet = data.get("diet", "Any")
+    if diet is None or (isinstance(diet, str) and not diet.strip()):
+        diet = "Any"
+    elif not isinstance(diet, str):
+        raise ValidationError("diet must be a string.")
+    else:
+        diet = diet.strip()
+
+    max_time = data.get("max_time", 45)
+    if isinstance(max_time, bool) or not isinstance(max_time, int) or max_time <= 0:
+        raise ValidationError("max_time must be a positive integer (in minutes).")
+
+    servings = data.get("servings", 2)
+    if isinstance(servings, bool) or not isinstance(servings, int) or servings <= 0:
+        raise ValidationError("servings must be a positive integer.")
+
+    return {
+        "ingredients": cleaned_ingredients,
+        "cuisine": cuisine,
+        "diet": diet,
+        "max_time": max_time,
+        "servings": servings,
+    }
