@@ -68,6 +68,14 @@
   textarea {
     font-family: inherit;
   }
+
+  /* Ensure custom-styled selects never display duplicate native chevrons on Windows */
+  select.appearance-none {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
 }
 
 /* Subtle custom scrollbars for sidebar and modal dialogs */
