@@ -7,8 +7,10 @@ from .validators import (
     validate_expiry_date,
     validate_ingredient_payload,
     validate_leftover_payload,
+    validate_purchased_status_payload,
     validate_quantity,
     validate_recipe_generation_payload,
+    validate_shopping_list_payload,
     validate_substitute_payload,
     validate_uploaded_image,
 )
@@ -23,8 +25,10 @@ __all__ = [
     "validate_expiry_date",
     "validate_ingredient_payload",
     "validate_leftover_payload",
+    "validate_purchased_status_payload",
     "validate_quantity",
     "validate_recipe_generation_payload",
+    "validate_shopping_list_payload",
     "validate_substitute_payload",
     "validate_uploaded_image",
 ]

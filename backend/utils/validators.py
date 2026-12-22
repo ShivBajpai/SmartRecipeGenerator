@@ -362,3 +362,53 @@ def validate_leftover_payload(
         raise ValidationError("At least one valid leftover field must be provided.")
 
     return validated
+
+
+def validate_shopping_list_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for POST /api/shopping-list."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    recipe_id = data.get("recipe_id")
+    if recipe_id is not None:
+        if not isinstance(recipe_id, str) or not recipe_id.strip():
+            raise ValidationError("recipe_id must be a non-empty string if provided.")
+        recipe_id = recipe_id.strip()
+
+    raw_ingredients = data.get("recipe_ingredients")
+    if not isinstance(raw_ingredients, list) or len(raw_ingredients) == 0:
+        raise ValidationError("recipe_ingredients must be a non-empty list.")
+
+    cleaned: list[dict[str, Any]] = []
+    for item in raw_ingredients:
+        if not isinstance(item, dict):
+            raise ValidationError("Each recipe ingredient must be a JSON object.")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValidationError("Each recipe ingredient must have a non-empty name.")
+        qty = validate_quantity(item.get("quantity"))
+        unit = item.get("unit", "")
+        if unit is None:
+            unit = ""
+        elif not isinstance(unit, str):
+            raise ValidationError("Ingredient unit must be a string.")
+        cleaned.append({
+            "name": name.strip(),
+            "quantity": qty,
+            "unit": unit.strip(),
+        })
+
+    return {
+        "recipe_id": recipe_id,
+        "recipe_ingredients": cleaned,
+    }
+
+
+def validate_purchased_status_payload(data: Any) -> bool:
+    """Validate input payload for PATCH /api/shopping-list/<item_id>."""
+    if not isinstance(data, dict) or "purchased" not in data:
+        raise ValidationError("Request body must include a boolean 'purchased' field.")
+    purchased = data["purchased"]
+    if not isinstance(purchased, bool):
+        raise ValidationError("'purchased' must be a boolean (true or false).")
+    return purchased
