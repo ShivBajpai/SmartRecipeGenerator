@@ -169,6 +169,11 @@ export function useCookingProgress() {
     })
   }, [])
 
+  const clearAllSessions = useCallback(() => {
+    setSessions([])
+    saveSessions([])
+  }, [])
+
   const inProgressSessions = useMemo(
     () => sessions.filter((item) => item.status === 'in-progress'),
     [sessions],
@@ -194,5 +199,6 @@ export function useCookingProgress() {
     markSessionCompleted,
     restartSession,
     removeSession,
+    clearAllSessions,
   }
 }

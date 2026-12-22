@@ -14,6 +14,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SearchIcon,
+  ShieldAlertIcon,
   SlidersIcon,
   SparklesIcon,
   UtensilsIcon,
@@ -24,6 +25,7 @@ import RecipeLoadingState from '../components/RecipeLoadingState'
 import { useFavourites } from '../hooks/useFavourites'
 import { useIngredients } from '../hooks/useIngredients'
 import { useRecentRecipes } from '../hooks/useRecentRecipes'
+import { useUserProfile } from '../hooks/useUserProfile'
 import {
   generateRecipes,
   isRecipeApiConfigured,
@@ -58,6 +60,7 @@ function RecipeGeneratorPage() {
   const { ingredients: pantryIngredients, addIngredient } = useIngredients()
   const { isFavourite, toggleFavourite } = useFavourites()
   const { recordViewedRecipe } = useRecentRecipes()
+  const { preferences: savedPreferences } = useUserProfile()
 
   const resultsRef = useRef(null)
 
@@ -104,8 +107,23 @@ function RecipeGeneratorPage() {
     return pantryIngredients.map((item) => item.name)
   })
 
-  // Preferences state
-  const [preferences, setPreferences] = useState(DEFAULT_RECIPE_PREFERENCES)
+  // Initialize generator preferences from saved user profile defaults
+  const [preferences, setPreferences] = useState(() => ({
+    cuisine:
+      CUISINE_OPTIONS.includes(savedPreferences.cuisine)
+        ? savedPreferences.cuisine
+        : DEFAULT_RECIPE_PREFERENCES.cuisine,
+    dietary:
+      DIETARY_OPTIONS.includes(savedPreferences.dietary)
+        ? savedPreferences.dietary
+        : DEFAULT_RECIPE_PREFERENCES.dietary,
+    cookingTime: savedPreferences.cookingTime || DEFAULT_RECIPE_PREFERENCES.cookingTime,
+    difficulty: DEFAULT_RECIPE_PREFERENCES.difficulty,
+    servings:
+      Number(savedPreferences.servings) >= 1 && Number(savedPreferences.servings) <= 12
+        ? Number(savedPreferences.servings)
+        : DEFAULT_RECIPE_PREFERENCES.servings,
+  }))
 
   // Generation state
   const [isGenerating, setIsGenerating] = useState(false)
@@ -403,6 +421,27 @@ function RecipeGeneratorPage() {
         >
           <SparklesIcon className="h-4 w-4 shrink-0 text-apricot" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Allergy safety reminder when user has listed allergies */}
+      {savedPreferences.allergies?.length > 0 && (
+        <div
+          role="note"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-danger/25 bg-danger-light/60 px-4 py-3 text-xs text-ink"
+        >
+          <div className="flex items-start gap-2.5">
+            <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
+            <p className="leading-relaxed">
+              <span className="font-bold text-danger">Allergy reminder:</span> You
+              listed <span className="font-semibold">{savedPreferences.allergies.join(', ')}</span>.
+              Always inspect every recipe ingredient and product label—this app never
+              guarantees allergen-free safety.
+            </p>
+          </div>
+          <Link to="/settings" className="shrink-0 font-semibold text-danger underline">
+            Edit allergies
+          </Link>
         </div>
       )}
 
