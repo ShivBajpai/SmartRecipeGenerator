@@ -486,6 +486,89 @@ export function ArrowLeftIcon(props) {
   )
 }
 
+export function PlayIcon(props) {
+  return (
+    <IconBase {...props}>
+      <polygon points="6 4 20 12 6 20 6 4" fill="currentColor" />
+    </IconBase>
+  )
+}
+
+export function PauseIcon(props) {
+  return (
+    <IconBase {...props}>
+      <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" />
+      <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" />
+    </IconBase>
+  )
+}
+
+export function RotateCcwIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </IconBase>
+  )
+}
+
+export function BellIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </IconBase>
+  )
+}
+
+export function SendIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </IconBase>
+  )
+}
+
+export function SwapIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M8 3 4 7l4 4" />
+      <path d="M4 7h16" />
+      <path d="m16 21 4-4-4-4" />
+      <path d="M20 17H4" />
+    </IconBase>
+  )
+}
+
+export function ChevronRightIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="m9 18 6-6-6-6" />
+    </IconBase>
+  )
+}
+
+export function LightbulbIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />
+      <path d="M9 18h6" />
+      <path d="M10 22h4" />
+    </IconBase>
+  )
+}
+
+export function TimerIcon(props) {
+  return (
+    <IconBase {...props}>
+      <line x1="10" y1="2" x2="14" y2="2" />
+      <line x1="12" y1="14" x2="15" y2="11" />
+      <circle cx="12" cy="14" r="8" />
+    </IconBase>
+  )
+}
+
 /**
  * Lookup map so navigation config can stay pure data while components
  * render the right SVG icon by name.
