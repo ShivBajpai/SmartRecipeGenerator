@@ -1,3 +1,4 @@
+from .auth import AuthenticationError, get_authenticated_user_id, require_auth, verify_firebase_token
 from .error_handlers import error_response, register_error_handlers
 from .validators import (
     ValidationError,
@@ -5,8 +6,11 @@ from .validators import (
     validate_adjust_servings_payload,
     validate_chat_payload,
     validate_expiry_date,
+    validate_favourite_payload,
+    validate_history_payload,
     validate_ingredient_payload,
     validate_leftover_payload,
+    validate_preferences_payload,
     validate_purchased_status_payload,
     validate_quantity,
     validate_recipe_generation_payload,
@@ -16,19 +20,26 @@ from .validators import (
 )
 
 __all__ = [
+    "AuthenticationError",
     "ValidationError",
     "error_response",
     "extract_user_id",
+    "get_authenticated_user_id",
     "register_error_handlers",
+    "require_auth",
     "validate_adjust_servings_payload",
     "validate_chat_payload",
     "validate_expiry_date",
+    "validate_favourite_payload",
+    "validate_history_payload",
     "validate_ingredient_payload",
     "validate_leftover_payload",
+    "validate_preferences_payload",
     "validate_purchased_status_payload",
     "validate_quantity",
     "validate_recipe_generation_payload",
     "validate_shopping_list_payload",
     "validate_substitute_payload",
     "validate_uploaded_image",
+    "verify_firebase_token",
 ]

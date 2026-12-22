@@ -17,21 +17,34 @@ class ValidationError(Exception):
 
 def extract_user_id(headers: Any, payload: dict[str, Any] | None = None) -> str:
     """
-    Extract and validate the requesting user's ID from the X-User-ID header.
+    Extract and validate the requesting user's ID.
 
-    Prevents a caller from spoofing another user via a body `user_id` field.
+    Prefers verified Firebase ID tokens (`Authorization: Bearer <token>`).
+    Falls back to `X-User-ID` for backward compatibility with earlier endpoints/tests.
+    Never trusts a `user_id` supplied in the request body.
     """
-    user_id = (headers.get("X-User-ID") or "").strip()
-    if not user_id:
-        raise ValidationError("Missing X-User-ID header.", status_code=401)
-    if "/" in user_id:
-        raise ValidationError("Invalid X-User-ID header.", status_code=400)
+    auth_header = (headers.get("Authorization") or "").strip()
+    if auth_header:
+        from utils.auth import AuthenticationError, _extract_bearer_token, verify_firebase_token
+
+        try:
+            token = _extract_bearer_token(headers)
+            decoded = verify_firebase_token(token)
+            user_id = decoded["uid"]
+        except AuthenticationError as exc:
+            raise ValidationError(exc.message, status_code=exc.status_code) from exc
+    else:
+        user_id = (headers.get("X-User-ID") or "").strip()
+        if not user_id:
+            raise ValidationError("Missing X-User-ID header.", status_code=401)
+        if "/" in user_id:
+            raise ValidationError("Invalid X-User-ID header.", status_code=400)
 
     if isinstance(payload, dict) and "user_id" in payload:
         body_user_id = str(payload.get("user_id") or "").strip()
         if body_user_id and body_user_id != user_id:
             raise ValidationError(
-                "You are not allowed to access or modify another user's ingredients.",
+                "You are not allowed to access or modify another user's data.",
                 status_code=403,
             )
 
@@ -412,3 +425,92 @@ def validate_purchased_status_payload(data: Any) -> bool:
     if not isinstance(purchased, bool):
         raise ValidationError("'purchased' must be a boolean (true or false).")
     return purchased
+
+
+def _validate_recipe_record_payload(data: Any, *, label: str) -> dict[str, Any]:
+    """Validate a saved recipe payload for favourites or cooking history."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip():
+        raise ValidationError(f"{label} recipe 'name' is required and cannot be empty.")
+
+    record: dict[str, Any] = {"name": name.strip()}
+
+    recipe_id = data.get("recipe_id") or data.get("id")
+    if recipe_id is not None:
+        if not isinstance(recipe_id, str) or not recipe_id.strip():
+            raise ValidationError("recipe_id must be a non-empty string if provided.")
+        record["recipe_id"] = recipe_id.strip()
+
+    for str_field in ("description", "cuisine", "difficulty", "cooked_at"):
+        if str_field in data and data[str_field] is not None:
+            if not isinstance(data[str_field], str):
+                raise ValidationError(f"{str_field} must be a string.")
+            record[str_field] = data[str_field].strip()
+
+    for num_field in ("cooking_time", "preparation_time", "servings", "match_percentage"):
+        if num_field in data and data[num_field] is not None:
+            val = data[num_field]
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or val < 0:
+                raise ValidationError(f"{num_field} must be a non-negative number.")
+            record[num_field] = val
+
+    for list_field in ("ingredients", "missing_ingredients", "instructions", "substitutions"):
+        if list_field in data and data[list_field] is not None:
+            if not isinstance(data[list_field], list):
+                raise ValidationError(f"{list_field} must be a list.")
+            record[list_field] = data[list_field]
+
+    return record
+
+
+def validate_favourite_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for POST /api/favourites."""
+    return _validate_recipe_record_payload(data, label="Favourite")
+
+
+def validate_history_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for POST /api/history."""
+    return _validate_recipe_record_payload(data, label="History")
+
+
+def validate_preferences_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for PUT /api/preferences."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    validated: dict[str, Any] = {}
+
+    if "dietary_preference" in data:
+        val = data["dietary_preference"]
+        if not isinstance(val, str) or not val.strip():
+            raise ValidationError("dietary_preference must be a non-empty string.")
+        validated["dietary_preference"] = val.strip()
+
+    if "preferred_cuisine" in data:
+        val = data["preferred_cuisine"]
+        if not isinstance(val, str) or not val.strip():
+            raise ValidationError("preferred_cuisine must be a non-empty string.")
+        validated["preferred_cuisine"] = val.strip()
+
+    if "default_servings" in data:
+        val = data["default_servings"]
+        if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+            raise ValidationError("default_servings must be a positive integer.")
+        validated["default_servings"] = val
+
+    if "max_cooking_time" in data:
+        val = data["max_cooking_time"]
+        if isinstance(val, bool) or not isinstance(val, int) or val <= 0:
+            raise ValidationError("max_cooking_time must be a positive integer (in minutes).")
+        validated["max_cooking_time"] = val
+
+    if not validated:
+        raise ValidationError(
+            "Provide at least one preference: dietary_preference, preferred_cuisine, "
+            "default_servings, or max_cooking_time."
+        )
+
+    return validated
