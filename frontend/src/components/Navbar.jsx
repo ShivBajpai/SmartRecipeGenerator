@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useUserProfile } from '../hooks/useUserProfile'
 import { ALL_NAV_ITEMS } from '../utilities/navigation'
-import { SAMPLE_USER_PROFILE } from '../utilities/sampleDashboardData'
 import Button from './Button'
 import { BrandMark, MenuIcon, SparklesIcon } from './Icons'
 
@@ -10,6 +10,7 @@ import { BrandMark, MenuIcon, SparklesIcon } from './Icons'
  */
 function Navbar({ onOpenMobileMenu }) {
   const { pathname } = useLocation()
+  const { profile, initials } = useUserProfile()
   const activeNavItem =
     ALL_NAV_ITEMS.find((item) =>
       item.end ? pathname === item.path : pathname.startsWith(item.path),
@@ -68,14 +69,22 @@ function Navbar({ onOpenMobileMenu }) {
             aria-label="Open profile and settings"
             className="flex items-center gap-2.5 rounded-full border border-sand bg-white py-1 pr-1 pl-1 sm:pr-3 shadow-xs transition-colors hover:border-sand-strong hover:bg-cream/60 focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/20"
           >
-            <span
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-sage-light text-[11px] font-bold text-sage-dark"
-              aria-hidden="true"
-            >
-              {SAMPLE_USER_PROFILE.initials}
-            </span>
-            <span className="hidden text-xs font-semibold text-ink sm:block">
-              {SAMPLE_USER_PROFILE.name}
+            {profile.avatarDataUrl ? (
+              <img
+                src={profile.avatarDataUrl}
+                alt={profile.name}
+                className="h-7 w-7 rounded-full object-cover border border-sand/60"
+              />
+            ) : (
+              <span
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-sage-light text-[11px] font-bold text-sage-dark"
+                aria-hidden="true"
+              >
+                {initials}
+              </span>
+            )}
+            <span className="hidden max-w-[140px] truncate text-xs font-semibold text-ink sm:block">
+              {profile.name}
             </span>
           </Link>
         </div>

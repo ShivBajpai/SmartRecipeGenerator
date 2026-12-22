@@ -82,6 +82,55 @@ select.appearance-none::-ms-expand {
   display: none;
 }
 
+/* Tasteful Forest Dark Theme toggled via Settings (html[data-theme="dark"]) */
+html[data-theme="dark"] {
+  --color-cream: #141c17;
+  --color-cream-dark: #1d2821;
+  --color-sand: #2c3b31;
+  --color-sand-strong: #3d4f43;
+
+  --color-sage: #6d9e79;
+  --color-sage-dark: #8fc19a;
+  --color-sage-light: #1e2d23;
+  --color-sage-soft: #26382b;
+
+  --color-apricot: #e48453;
+  --color-apricot-dark: #f09c70;
+  --color-apricot-light: #30221c;
+
+  --color-danger: #e2786d;
+  --color-danger-dark: #ee938a;
+  --color-danger-light: #33201e;
+
+  --color-amber: #e2a74d;
+  --color-amber-light: #312819;
+
+  --color-ink: #eef2ee;
+  --color-ink-muted: #b5c0b7;
+  --color-ink-subtle: #88968b;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 20px rgba(0, 0, 0, 0.22);
+  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.3), 0 14px 32px rgba(0, 0, 0, 0.28);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/85,
+html[data-theme="dark"] .bg-white\/88,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/92,
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: #1c2620 !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #18211b;
+  color: #eef2ee;
+}
+
 /* Subtle custom scrollbars for sidebar and modal dialogs */
 ::-webkit-scrollbar {
   width: 8px;

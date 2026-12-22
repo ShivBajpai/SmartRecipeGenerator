@@ -64,6 +64,13 @@ function persistTimerState(state) {
 
 function playGentleChime() {
   try {
+    // Respect the user's timer chime preference from Settings
+    const rawSettings = window.localStorage.getItem('srg_app_settings_v1')
+    if (rawSettings) {
+      const parsed = JSON.parse(rawSettings)
+      if (parsed && parsed.timerChime === false) return
+    }
+
     const AudioCtx = window.AudioContext || window.webkitAudioContext
     if (!AudioCtx) return
     const ctx = new AudioCtx()
