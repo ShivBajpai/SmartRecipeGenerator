@@ -254,3 +254,49 @@ def check_firestore_connection() -> dict[str, Any]:
             "connected": False,
             "message": "Unable to connect to Firestore.",
         }
+
+
+def get_user_preferences(user_id: str) -> dict[str, Any]:
+    """Fetch saved preferences from users/{user_id}, returning defaults if unset."""
+    if not isinstance(user_id, str) or not user_id.strip() or "/" in user_id:
+        raise ValueError("user_id must be a non-empty string without '/'.")
+
+    db = get_firestore_client()
+    try:
+        snapshot = db.collection("users").document(user_id.strip()).get()
+        if not snapshot.exists:
+            return {}
+        doc_data = snapshot.to_dict() or {}
+        prefs = doc_data.get("preferences")
+        return prefs if isinstance(prefs, dict) else {}
+    except FirebaseError as exc:
+        logger.exception("Firestore read preferences error: %s", exc)
+        raise FirestoreOperationError("Failed to read user preferences.") from exc
+
+
+def save_user_preferences(user_id: str, preferences: dict[str, Any]) -> dict[str, Any]:
+    """Merge and save user preferences on users/{user_id}."""
+    if not isinstance(user_id, str) or not user_id.strip() or "/" in user_id:
+        raise ValueError("user_id must be a non-empty string without '/'.")
+    if not isinstance(preferences, dict) or not preferences:
+        raise ValueError("preferences must be a non-empty dictionary.")
+
+    db = get_firestore_client()
+    doc_ref = db.collection("users").document(user_id.strip())
+    try:
+        existing = doc_ref.get()
+        current_prefs = {}
+        if existing.exists:
+            existing_prefs = (existing.to_dict() or {}).get("preferences")
+            if isinstance(existing_prefs, dict):
+                current_prefs = existing_prefs
+
+        merged = {**current_prefs, **preferences}
+        doc_ref.set(
+            {"preferences": merged, "updated_at": _utc_now_iso()},
+            merge=True,
+        )
+        return merged
+    except FirebaseError as exc:
+        logger.exception("Firestore save preferences error: %s", exc)
+        raise FirestoreOperationError("Failed to save user preferences.") from exc
