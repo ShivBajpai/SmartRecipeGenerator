@@ -205,3 +205,118 @@ def validate_recipe_generation_payload(data: Any) -> dict[str, Any]:
         "max_time": max_time,
         "servings": servings,
     }
+
+
+def validate_substitute_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for POST /api/recipes/substitute."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    recipe_name = data.get("recipe_name")
+    if not isinstance(recipe_name, str) or not recipe_name.strip():
+        raise ValidationError("recipe_name is required and cannot be empty.")
+
+    missing_ingredient = data.get("missing_ingredient")
+    if not isinstance(missing_ingredient, str) or not missing_ingredient.strip():
+        raise ValidationError("missing_ingredient is required and cannot be empty.")
+
+    diet = data.get("diet", "Any")
+    if diet is None or (isinstance(diet, str) and not diet.strip()):
+        diet = "Any"
+    elif not isinstance(diet, str):
+        raise ValidationError("diet must be a string.")
+    else:
+        diet = diet.strip()
+
+    raw_allergies = data.get("allergies", [])
+    if raw_allergies is None:
+        raw_allergies = []
+    if not isinstance(raw_allergies, list):
+        raise ValidationError("allergies must be a list of strings.")
+    allergies: list[str] = []
+    for item in raw_allergies:
+        if not isinstance(item, str) or not item.strip():
+            raise ValidationError("Each allergy must be a non-empty string.")
+        allergies.append(item.strip())
+
+    return {
+        "recipe_name": recipe_name.strip(),
+        "missing_ingredient": missing_ingredient.strip(),
+        "diet": diet,
+        "allergies": allergies,
+    }
+
+
+def validate_adjust_servings_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for POST /api/recipes/adjust."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    orig = data.get("original_servings")
+    if isinstance(orig, bool) or not isinstance(orig, (int, float)) or orig <= 0:
+        raise ValidationError("original_servings must be a positive number.")
+
+    new = data.get("new_servings")
+    if isinstance(new, bool) or not isinstance(new, (int, float)) or new <= 0:
+        raise ValidationError("new_servings must be a positive number.")
+
+    raw_ingredients = data.get("ingredients")
+    if not isinstance(raw_ingredients, list) or len(raw_ingredients) == 0:
+        raise ValidationError("ingredients must be a non-empty list.")
+
+    cleaned_ingredients: list[dict[str, Any]] = []
+    for item in raw_ingredients:
+        if not isinstance(item, dict):
+            raise ValidationError("Each ingredient must be a JSON object.")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValidationError("Each ingredient must have a non-empty name.")
+        qty = validate_quantity(item.get("quantity"))
+        unit = item.get("unit", "")
+        if unit is None:
+            unit = ""
+        elif not isinstance(unit, str):
+            raise ValidationError("Ingredient unit must be a string.")
+        cleaned_ingredients.append({
+            "name": name.strip(),
+            "quantity": qty,
+            "unit": unit.strip(),
+        })
+
+    return {
+        "original_servings": orig,
+        "new_servings": new,
+        "ingredients": cleaned_ingredients,
+    }
+
+
+def validate_chat_payload(data: Any) -> dict[str, Any]:
+    """Validate input payload for POST /api/chat."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    question = data.get("question")
+    if not isinstance(question, str) or not question.strip():
+        raise ValidationError("question is required and cannot be empty.")
+
+    recipe_name = data.get("recipe_name")
+    if not isinstance(recipe_name, str) or not recipe_name.strip():
+        raise ValidationError("recipe_name is required and cannot be empty.")
+
+    raw_ingredients = data.get("ingredients", [])
+    if raw_ingredients is None:
+        raw_ingredients = []
+    if not isinstance(raw_ingredients, list):
+        raise ValidationError("ingredients must be a list of strings.")
+
+    ingredients: list[str] = []
+    for item in raw_ingredients:
+        if not isinstance(item, str) or not item.strip():
+            raise ValidationError("Each ingredient must be a non-empty string.")
+        ingredients.append(item.strip())
+
+    return {
+        "recipe_name": recipe_name.strip(),
+        "ingredients": ingredients,
+        "question": question.strip(),
+    }
