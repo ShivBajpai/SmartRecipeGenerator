@@ -5,6 +5,7 @@ from .validators import (
     validate_expiry_date,
     validate_ingredient_payload,
     validate_quantity,
+    validate_recipe_generation_payload,
     validate_uploaded_image,
 )
 
@@ -16,5 +17,6 @@ __all__ = [
     "validate_expiry_date",
     "validate_ingredient_payload",
     "validate_quantity",
+    "validate_recipe_generation_payload",
     "validate_uploaded_image",
 ]
