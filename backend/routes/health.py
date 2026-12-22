@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify
 
 from database import check_firestore_connection
+from utils import error_response
 
 health_bp = Blueprint("health", __name__)
 
@@ -24,10 +25,4 @@ def database_health_check():
             "message": status["message"],
         }), 200
 
-    return jsonify({
-        "success": False,
-        "error": {
-            "code": 503,
-            "message": status["message"],
-        },
-    }), 503
+    return error_response(status["message"], 503)

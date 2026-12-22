@@ -3,9 +3,10 @@ from werkzeug.exceptions import HTTPException
 
 
 def error_response(message: str, status_code: int = 400):
-    """Build a consistent JSON error response."""
+    """Build a consistent JSON error response without exposing internal details."""
     return jsonify({
         "success": False,
+        "message": message,
         "error": {
             "code": status_code,
             "message": message,
