@@ -5,8 +5,6 @@ import { NavIcon } from './Icons'
 /**
  * Clean placeholder layout shared by upcoming module and personal pages
  * until each feature is implemented and connected to the backend API.
- * Clean placeholder layout shared by module and personal pages until
- * each feature is implemented and connected to the backend API.
  */
 function ModulePlaceholder({ module }) {
   const isSage = module.accent === 'sage'
@@ -27,7 +25,6 @@ function ModulePlaceholder({ module }) {
             className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${badgeClasses}`}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${dotClasses}`} />
-            <span className={`h-2 w-2 rounded-full ${dotClasses}`} />
             {badgeText}
           </span>
 
@@ -49,10 +46,6 @@ function ModulePlaceholder({ module }) {
               {module.title}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
-            <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              {module.title}
-            </h1>
-            <p className="mt-2.5 text-base leading-relaxed text-ink-muted sm:text-lg">
               {module.summary}
             </p>
           </div>
@@ -76,10 +69,6 @@ function ModulePlaceholder({ module }) {
         <p className="mt-5 rounded-xl border border-dashed border-sand bg-cream/35 px-4 py-3 text-xs text-ink-subtle">
           This screen is scaffolded and ready for development. No backend APIs are connected yet.
         </p>
-        <div className="mt-6 rounded-2xl border border-dashed border-sand bg-white px-5 py-4 text-sm text-ink-muted">
-          This screen is scaffolded and ready for the next development step. No backend
-          APIs are connected yet.
-        </div>
 
         <div className="mt-7 flex flex-wrap items-center gap-2.5">
           <Link to="/">
@@ -88,11 +77,6 @@ function ModulePlaceholder({ module }) {
           <Link to="/ingredients">
             <Button variant="outline">My Ingredients</Button>
           </Link>
-          {module.path !== '/recipes' && (
-            <Link to="/recipes">
-              <Button variant="outline">Generate Recipe</Button>
-            </Link>
-          )}
         </div>
       </div>
     </section>
