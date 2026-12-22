@@ -320,3 +320,45 @@ def validate_chat_payload(data: Any) -> dict[str, Any]:
         "ingredients": ingredients,
         "question": question.strip(),
     }
+
+
+def validate_leftover_payload(
+    data: Any,
+    *,
+    partial: bool = False,
+) -> dict[str, Any]:
+    """Validate and normalize a leftover food payload for create or update."""
+    if not isinstance(data, dict) or not data:
+        raise ValidationError("Request body must be a non-empty JSON object.")
+
+    validated: dict[str, Any] = {}
+
+    if not partial or "name" in data:
+        raw_name = data.get("name")
+        if not isinstance(raw_name, str) or not raw_name.strip():
+            raise ValidationError("Leftover name is required and cannot be empty.")
+        validated["name"] = raw_name.strip()
+
+    if not partial or "quantity" in data:
+        if "quantity" not in data or data.get("quantity") is None:
+            raise ValidationError("quantity is required.")
+        validated["quantity"] = validate_quantity(data["quantity"])
+
+    if "unit" in data:
+        raw_unit = data.get("unit")
+        if raw_unit is not None:
+            if not isinstance(raw_unit, str) or not raw_unit.strip():
+                raise ValidationError("unit must be a non-empty string.")
+            validated["unit"] = raw_unit.strip()
+    elif not partial:
+        validated["unit"] = "servings"
+
+    if "expiry_date" in data:
+        validated["expiry_date"] = validate_expiry_date(data.get("expiry_date"))
+    elif not partial:
+        validated["expiry_date"] = None
+
+    if partial and not validated:
+        raise ValidationError("At least one valid leftover field must be provided.")
+
+    return validated
