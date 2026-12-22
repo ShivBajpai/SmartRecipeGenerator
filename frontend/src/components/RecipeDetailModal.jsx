@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useIngredients } from '../hooks/useIngredients'
+import { useShoppingList } from '../hooks/useShoppingList'
 import { scaleRecipeQuantity } from '../services/recipeService'
+import {
+  compareIngredientWithInventory,
+} from '../utilities/shoppingHelpers'
 import Button from './Button'
 import {
   CheckCircleIcon,
@@ -12,6 +17,7 @@ import {
   HeartFilledIcon,
   MinusIcon,
   PlusIcon,
+  ShoppingListIcon,
   UsersIcon,
   XCircleIcon,
 } from './Icons'
@@ -28,43 +34,85 @@ import RecipeImage from './RecipeImage'
  */
 function RecipeDetailBody({ recipe, onClose, isSaved, onToggleFavourite }) {
   const navigate = useNavigate()
+  const { ingredients: pantryIngredients } = useIngredients()
+  const { addMissingIngredients } = useShoppingList()
+
   const [servings, setServings] = useState(
     () => recipe.servings || recipe.baseServings || 2,
   )
   const [completedSteps, setCompletedSteps] = useState(() => new Set())
+  const [shoppingNotice, setShoppingNotice] = useState('')
 
   const baseServings = recipe.baseServings || 2
   const scaleFactor = servings / baseServings
 
-  const { availableList, missingList, hasMatchBreakdown } = useMemo(() => {
+  // Cross-check live My Ingredients inventory (and honor selection matches when present)
+  const { availableList, missingList } = useMemo(() => {
     const ingredients = recipe.ingredients || []
     const availSet = new Set(
       (recipe.availableIngredients || []).map((name) => name.toLowerCase()),
     )
-    const missSet = new Set(
-      (recipe.missingIngredients || []).map((name) => name.toLowerCase()),
-    )
-    const hasBreakdown = availSet.size > 0 || missSet.size > 0
 
-    const scaled = ingredients.map((item) => ({
-      ...item,
-      scaledQuantity: scaleRecipeQuantity(item.quantity, scaleFactor),
+    const avail = []
+    const miss = []
+
+    for (const item of ingredients) {
+      const scaledNum = (Number(item.quantity) || 1) * scaleFactor
+      const scaledQuantity = scaleRecipeQuantity(item.quantity, scaleFactor)
+      const invCheck = compareIngredientWithInventory(
+        item.name,
+        scaledNum,
+        item.unit,
+        pantryIngredients,
+      )
+
+      const enriched = {
+        ...item,
+        scaledNum,
+        scaledQuantity,
+        inventoryStatus: invCheck.status,
+        inventoryNote: invCheck.note || invCheck.pantryLabel || '',
+      }
+
+      if (invCheck.status === 'sufficient') {
+        avail.push(enriched)
+      } else if (availSet.has(item.name.toLowerCase()) && invCheck.status === 'missing') {
+        // Selected manually in Recipe Generator even if not saved in My Ingredients
+        avail.push({ ...enriched, inventoryNote: 'In your selection' })
+      } else {
+        miss.push(enriched)
+      }
+    }
+
+    return { availableList: avail, missingList: miss }
+  }, [recipe, scaleFactor, pantryIngredients])
+
+  function handleAddMissingToShoppingList() {
+    const candidates = missingList.map((item) => ({
+      name: item.name,
+      scaledQuantity: item.scaledNum,
+      unit: item.unit,
     }))
+    const result = addMissingIngredients(
+      candidates,
+      recipe.title,
+      pantryIngredients,
+    )
 
-    if (!hasBreakdown) {
-      return { availableList: [], missingList: scaled, hasMatchBreakdown: false }
+    const parts = []
+    if (result.addedCount > 0) {
+      parts.push(`Added ${result.addedCount} missing ${result.addedCount === 1 ? 'item' : 'items'}`)
     }
-
-    return {
-      availableList: scaled.filter((item) =>
-        availSet.has(item.name.toLowerCase()),
-      ),
-      missingList: scaled.filter(
-        (item) => !availSet.has(item.name.toLowerCase()),
-      ),
-      hasMatchBreakdown: true,
+    if (result.mergedCount > 0) {
+      parts.push(`Updated ${result.mergedCount} existing ${result.mergedCount === 1 ? 'item' : 'items'}`)
     }
-  }, [recipe, scaleFactor])
+    if (parts.length === 0 && result.skippedDuplicateCount > 0) {
+      parts.push('Already on your shopping list')
+    } else if (parts.length === 0 && result.skippedSufficientCount > 0) {
+      parts.push('All items are already in My Ingredients')
+    }
+    setShoppingNotice(parts.join(' · ') || 'No new items needed.')
+  }
 
   const totalTime = (recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0)
 
@@ -226,104 +274,138 @@ function RecipeDetailBody({ recipe, onClose, isSaved, onToggleFavourite }) {
             {/* Ingredients section */}
             <section aria-labelledby="recipe-ingredients-heading">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3
-                  id="recipe-ingredients-heading"
-                  className="text-xl font-bold text-ink"
-                >
-                  Ingredients
-                </h3>
-                <span className="text-xs font-medium text-ink-subtle">
-                  Scaled for {servings} {servings === 1 ? 'serving' : 'servings'}
-                </span>
+                <div>
+                  <h3
+                    id="recipe-ingredients-heading"
+                    className="text-xl font-bold text-ink"
+                  >
+                    Ingredients
+                  </h3>
+                  <span className="text-xs font-medium text-ink-subtle">
+                    Scaled for {servings} {servings === 1 ? 'serving' : 'servings'} ·
+                    checked against My Ingredients
+                  </span>
+                </div>
+
+                {missingList.length > 0 && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleAddMissingToShoppingList}
+                  >
+                    <ShoppingListIcon className="h-3.5 w-3.5" />
+                    <span>Add Missing Ingredients</span>
+                  </Button>
+                )}
               </div>
 
-              {hasMatchBreakdown ? (
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {/* Available ingredients */}
-                  <div className="rounded-2xl border border-sage/25 bg-sage-light/45 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="inline-flex items-center gap-1.5 text-sm font-bold text-sage-dark">
-                        <CheckCircleIcon className="h-4 w-4" />
-                        <span>Available ({availableList.length})</span>
-                      </h4>
-                      <span className="text-[11px] font-medium text-sage-dark/80">
-                        In your selection
-                      </span>
-                    </div>
-                    {availableList.length > 0 ? (
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {availableList.map((item) => (
-                          <li
-                            key={`avail-${item.name}`}
-                            className="flex items-start justify-between gap-2 text-ink"
-                          >
-                            <span className="inline-flex items-start gap-2">
-                              <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" />
-                              <span className="font-medium">{item.name}</span>
-                            </span>
-                            <span className="shrink-0 text-xs font-semibold text-sage-dark">
-                              {item.scaledQuantity} {item.unit}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-3 text-xs text-ink-muted">
-                        None of your selected ingredients match directly.
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Missing ingredients */}
-                  <div className="rounded-2xl border border-apricot/25 bg-apricot-light/55 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="inline-flex items-center gap-1.5 text-sm font-bold text-apricot-dark">
-                        <XCircleIcon className="h-4 w-4" />
-                        <span>Missing ({missingList.length})</span>
-                      </h4>
-                      <span className="text-[11px] font-medium text-apricot-dark/80">
-                        Check pantry or shop
-                      </span>
-                    </div>
-                    {missingList.length > 0 ? (
-                      <ul className="mt-3 space-y-2 text-sm">
-                        {missingList.map((item) => (
-                          <li
-                            key={`miss-${item.name}`}
-                            className="flex items-start justify-between gap-2 text-ink"
-                          >
-                            <span className="inline-flex items-start gap-2">
-                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-apricot" />
-                              <span>{item.name}</span>
-                            </span>
-                            <span className="shrink-0 text-xs font-semibold text-apricot-dark">
-                              {item.scaledQuantity} {item.unit}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-3 text-xs font-medium text-sage-dark">
-                        You have every ingredient needed for this dish!
-                      </p>
-                    )}
-                  </div>
+              {shoppingNotice && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sage/25 bg-sage-light px-3.5 py-2.5 text-xs font-semibold text-sage-dark"
+                >
+                  <span>{shoppingNotice}</span>
+                  <Link
+                    to="/shopping-list"
+                    onClick={onClose}
+                    className="underline hover:opacity-80"
+                  >
+                    View Shopping List
+                  </Link>
                 </div>
-              ) : (
-                <ul className="mt-4 grid gap-2 rounded-2xl border border-sand bg-cream/50 p-4 sm:grid-cols-2">
-                  {(recipe.ingredients || []).map((item) => (
-                    <li
-                      key={item.name}
-                      className="flex items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2 text-sm border border-sand/60"
-                    >
-                      <span className="font-medium text-ink">{item.name}</span>
-                      <span className="shrink-0 text-xs font-semibold text-ink-muted">
-                        {scaleRecipeQuantity(item.quantity, scaleFactor)} {item.unit}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               )}
+
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {/* Available ingredients */}
+                <div className="rounded-2xl border border-sage/25 bg-sage-light/45 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="inline-flex items-center gap-1.5 text-sm font-bold text-sage-dark">
+                      <CheckCircleIcon className="h-4 w-4" />
+                      <span>Available ({availableList.length})</span>
+                    </h4>
+                    <span className="text-[11px] font-medium text-sage-dark/80">
+                      Ready to cook
+                    </span>
+                  </div>
+                  {availableList.length > 0 ? (
+                    <ul className="mt-3 space-y-2 text-sm">
+                      {availableList.map((item) => (
+                        <li
+                          key={`avail-${item.name}`}
+                          className="flex items-start justify-between gap-2 text-ink"
+                        >
+                          <span className="inline-flex items-start gap-2">
+                            <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" />
+                            <span>
+                              <span className="font-medium">{item.name}</span>
+                              {item.inventoryNote && (
+                                <span className="block text-[10.5px] text-sage-dark/75">
+                                  {item.inventoryNote}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-xs font-semibold text-sage-dark">
+                            {item.scaledQuantity} {item.unit}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-xs text-ink-muted">
+                      None of these items match your saved pantry stock yet.
+                    </p>
+                  )}
+                </div>
+
+                {/* Missing ingredients */}
+                <div className="rounded-2xl border border-apricot/25 bg-apricot-light/55 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="inline-flex items-center gap-1.5 text-sm font-bold text-apricot-dark">
+                      <XCircleIcon className="h-4 w-4" />
+                      <span>Missing / Check ({missingList.length})</span>
+                    </h4>
+                    <span className="text-[11px] font-medium text-apricot-dark/80">
+                      Add to list
+                    </span>
+                  </div>
+                  {missingList.length > 0 ? (
+                    <ul className="mt-3 space-y-2 text-sm">
+                      {missingList.map((item) => (
+                        <li
+                          key={`miss-${item.name}`}
+                          className="flex items-start justify-between gap-2 text-ink"
+                        >
+                          <span className="inline-flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-apricot" />
+                            <span>
+                              <span>{item.name}</span>
+                              {item.inventoryStatus === 'check-unit' && (
+                                <span className="block text-[10.5px] text-amber">
+                                  {item.inventoryNote}
+                                </span>
+                              )}
+                              {item.inventoryStatus === 'insufficient' && (
+                                <span className="block text-[10.5px] text-apricot-dark/85">
+                                  {item.inventoryNote}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-xs font-semibold text-apricot-dark">
+                            {item.scaledQuantity} {item.unit}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-xs font-medium text-sage-dark">
+                      You have every ingredient needed for this dish!
+                    </p>
+                  )}
+                </div>
+              </div>
             </section>
 
             {/* Step-by-step instructions */}

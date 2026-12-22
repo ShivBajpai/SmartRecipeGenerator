@@ -10,6 +10,7 @@ import {
 import { useFavourites } from '../hooks/useFavourites'
 import { useIngredients } from '../hooks/useIngredients'
 import { useRecentRecipes } from '../hooks/useRecentRecipes'
+import { useShoppingList } from '../hooks/useShoppingList'
 import RecipeImage from '../components/RecipeImage'
 import {
   SAMPLE_DASHBOARD_SUMMARY,
@@ -51,6 +52,8 @@ function HomePage() {
   const { ingredients, soonExpiringCount } = useIngredients()
   const { favourites } = useFavourites()
   const { recentRecipes } = useRecentRecipes()
+  const { pendingCount: shoppingPendingCount, purchasedCount: shoppingPurchasedCount } =
+    useShoppingList()
   const hasRecentRecipes = recentRecipes.length > 0
 
   const summaryCards = SAMPLE_DASHBOARD_SUMMARY.map((card) => {
@@ -78,6 +81,20 @@ function HomePage() {
             : count === 1
               ? '1 recipe bookmarked'
               : `${count} recipes bookmarked`,
+      }
+    }
+    if (card.id === 'shopping-items') {
+      return {
+        ...card,
+        value: shoppingPendingCount,
+        caption:
+          shoppingPendingCount === 0
+            ? shoppingPurchasedCount > 0
+              ? 'All items purchased!'
+              : 'All stocked up for now'
+            : shoppingPendingCount === 1
+              ? '1 item left to buy'
+              : `${shoppingPendingCount} items left to buy`,
       }
     }
     return card
