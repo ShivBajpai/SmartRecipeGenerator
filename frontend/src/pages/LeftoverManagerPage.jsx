@@ -30,6 +30,10 @@ import {
   isRecipeApiConfigured,
 } from '../services/recipeService'
 import {
+  isLeftoversApiConfigured,
+  recommendLeftoverRecipesApi,
+} from '../services/leftoverService'
+import {
   LEFTOVER_CATEGORIES,
   LEFTOVER_SORT_OPTIONS,
   LEFTOVER_STATUS_OPTIONS,
@@ -48,6 +52,9 @@ function LeftoverManagerPage() {
 
   const {
     leftovers,
+    isLoading,
+    apiError,
+    refreshLeftovers,
     addLeftover,
     updateLeftover,
     deleteLeftover,
@@ -127,23 +134,32 @@ function LeftoverManagerPage() {
     setIsFormOpen(true)
   }
 
-  function handleSaveLeftover(formValues) {
-    if (editingLeftover) {
-      updateLeftover(editingLeftover.id, formValues)
-      setFeedback(`Updated "${formValues.name.trim()}" in your leftovers.`)
-    } else {
-      addLeftover(formValues)
-      setFeedback(`Added "${formValues.name.trim()}" to your leftovers.`)
+  async function handleSaveLeftover(formValues) {
+    try {
+      if (editingLeftover) {
+        await updateLeftover(editingLeftover.id, formValues)
+        setFeedback(`Updated "${formValues.name.trim()}" in your leftovers.`)
+      } else {
+        await addLeftover(formValues)
+        setFeedback(`Added "${formValues.name.trim()}" to your leftovers.`)
+      }
+      setEditingLeftover(null)
+    } catch {
+      setFeedback('')
     }
-    setEditingLeftover(null)
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!deletingLeftover) return
     const removedName = deletingLeftover.name
-    deleteLeftover(deletingLeftover.id)
-    setDeletingLeftover(null)
-    setFeedback(`Removed "${removedName}" from your leftovers.`)
+    try {
+      await deleteLeftover(deletingLeftover.id)
+      setDeletingLeftover(null)
+      setFeedback(`Removed "${removedName}" from your leftovers.`)
+    } catch {
+      setDeletingLeftover(null)
+      setFeedback('')
+    }
   }
 
   function handleClearFilters() {
@@ -171,26 +187,37 @@ function LeftoverManagerPage() {
     }, 80)
 
     try {
-      const response = await generateRecipes({
-        ingredients: combinedIngredientNames,
-        preferences: {
-          cuisine: 'Any cuisine',
-          dietary: 'No preference',
-          cookingTime: 'any',
-          difficulty: 'Any',
-          servings: 2,
-        },
-      })
+      if (isLeftoversApiConfigured() && leftovers.length > 0) {
+        const apiResult = await recommendLeftoverRecipesApi({
+          cuisine: 'Any',
+          diet: 'Any',
+          maxTime: 30,
+        })
+        setSuggestedRecipes(apiResult.recipes || [])
+      } else {
+        const response = await generateRecipes({
+          ingredients: combinedIngredientNames,
+          preferences: {
+            cuisine: 'Any cuisine',
+            dietary: 'No preference',
+            cookingTime: 'any',
+            difficulty: 'Any',
+            servings: 2,
+          },
+        })
 
-      // Tag recipes with fromLeftovers so completing one increments the summary counter
-      const enriched = (response.recipes || [])
-        .slice(0, 6)
-        .map((recipe) => ({ ...recipe, fromLeftovers: true }))
-      setSuggestedRecipes(enriched)
+        // Tag recipes with fromLeftovers so completing one increments the summary counter
+        const enriched = (response.recipes || [])
+          .slice(0, 6)
+          .map((recipe) => ({ ...recipe, fromLeftovers: true }))
+        setSuggestedRecipes(enriched)
+      }
     } catch (error) {
       setSuggestedRecipes([])
       setRecipeError(
-        error?.message || 'Could not load recipe suggestions right now. Please try again.',
+        error?.userMessage ||
+          error?.message ||
+          'Could not load recipe suggestions right now. Please try again.',
       )
     } finally {
       setIsFindingRecipes(false)
@@ -281,6 +308,31 @@ function LeftoverManagerPage() {
           <AlertCircleIcon className="h-4 w-4 shrink-0" />
           <span>{storageError}</span>
         </div>
+      )}
+
+      {apiError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-danger/25 bg-danger-light px-4 py-3 text-sm font-medium text-danger"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircleIcon className="h-4 w-4 shrink-0" />
+            <span>{apiError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={refreshLeftovers}
+            className="text-xs font-semibold underline hover:opacity-80 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isLoading && (
+        <p role="status" className="text-xs font-medium text-ink-muted">
+          Syncing leftovers with backend...
+        </p>
       )}
 
       {/* Summary KPI cards */}

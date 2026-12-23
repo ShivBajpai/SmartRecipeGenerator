@@ -20,6 +20,7 @@ import {
 import ImageUploadField from '../components/ImageUploadField'
 import { useCookingProgress } from '../hooks/useCookingProgress'
 import { useUserProfile } from '../hooks/useUserProfile'
+import { checkBackendHealth, getBackendBaseUrl } from '../services/apiClient'
 import {
   COOKING_STYLE_OPTIONS,
   COOKING_TIME_PREFERENCE_OPTIONS,
@@ -147,6 +148,18 @@ function SettingsPage() {
   const [feedback, setFeedback] = useState('')
   const [isClearHistoryOpen, setIsClearHistoryOpen] = useState(false)
   const [isResetPrefsOpen, setIsResetPrefsOpen] = useState(false)
+  const [healthStatus, setHealthStatus] = useState(null)
+  const [isCheckingHealth, setIsCheckingHealth] = useState(false)
+
+  async function handleCheckBackendHealth() {
+    setIsCheckingHealth(true)
+    try {
+      const status = await checkBackendHealth()
+      setHealthStatus(status)
+    } finally {
+      setIsCheckingHealth(false)
+    }
+  }
 
   useEffect(() => {
     if (!feedback) return undefined
@@ -665,6 +678,40 @@ function SettingsPage() {
           profile, preferences, ingredients, leftovers, shopping list, favourites, and
           cooking history are stored locally in this browser.
         </p>
+
+        {/* Live Backend Health Check */}
+        <div className="mt-4 flex flex-col justify-between gap-3 rounded-2xl border border-sand bg-cream/40 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 text-xs">
+            <p className="font-semibold text-ink">
+              Backend API:{' '}
+              <span className="font-normal text-ink-muted">
+                {getBackendBaseUrl() || 'Not configured (VITE_API_BASE_URL unset)'}
+              </span>
+            </p>
+            {healthStatus && (
+              <p className="mt-1 text-ink-muted">
+                Server:{' '}
+                <span className={healthStatus.serverOk ? 'font-semibold text-sage-dark' : 'font-semibold text-amber'}>
+                  {healthStatus.serverMessage}
+                </span>
+                {' · '}
+                DB:{' '}
+                <span className={healthStatus.dbOk ? 'font-semibold text-sage-dark' : 'font-semibold text-amber'}>
+                  {healthStatus.dbMessage}
+                </span>
+              </p>
+            )}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            isLoading={isCheckingHealth}
+            onClick={handleCheckBackendHealth}
+            className="shrink-0"
+          >
+            {isCheckingHealth ? 'Checking...' : 'Check Connection'}
+          </Button>
+        </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <Button

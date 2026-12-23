@@ -30,6 +30,10 @@ import { filterAndSortIngredients } from '../utilities/ingredientHelpers'
 function SmartIngredientInputPage() {
   const {
     ingredients,
+    isLoading,
+    apiError,
+    dataSource,
+    refreshIngredients,
     addIngredient,
     updateIngredient,
     deleteIngredient,
@@ -80,23 +84,33 @@ function SmartIngredientInputPage() {
     setIsFormOpen(true)
   }
 
-  function handleSaveIngredient(formValues) {
-    if (editingIngredient) {
-      updateIngredient(editingIngredient.id, formValues)
-      setFeedback(`Updated "${formValues.name.trim()}" in your kitchen.`)
-    } else {
-      addIngredient(formValues)
-      setFeedback(`Added "${formValues.name.trim()}" to your kitchen.`)
+  async function handleSaveIngredient(formValues) {
+    try {
+      if (editingIngredient) {
+        await updateIngredient(editingIngredient.id, formValues)
+        setFeedback(`Updated "${formValues.name.trim()}" in your kitchen.`)
+      } else {
+        await addIngredient(formValues)
+        setFeedback(`Added "${formValues.name.trim()}" to your kitchen.`)
+      }
+      setEditingIngredient(null)
+    } catch {
+      // apiError banner already displays the backend failure message
+      setFeedback('')
     }
-    setEditingIngredient(null)
   }
 
-  function handleConfirmDelete() {
+  async function handleConfirmDelete() {
     if (!deletingIngredient) return
     const removedName = deletingIngredient.name
-    deleteIngredient(deletingIngredient.id)
-    setDeletingIngredient(null)
-    setFeedback(`Removed "${removedName}" from your kitchen.`)
+    try {
+      await deleteIngredient(deletingIngredient.id)
+      setDeletingIngredient(null)
+      setFeedback(`Removed "${removedName}" from your kitchen.`)
+    } catch {
+      setDeletingIngredient(null)
+      setFeedback('')
+    }
   }
 
   function handleClearFilters() {
@@ -151,6 +165,31 @@ function SmartIngredientInputPage() {
           <AlertCircleIcon className="h-4 w-4 shrink-0" />
           <span>{storageError}</span>
         </div>
+      )}
+
+      {apiError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-danger/25 bg-danger-light px-4 py-3 text-sm font-medium text-danger"
+        >
+          <span className="inline-flex items-center gap-2">
+            <AlertCircleIcon className="h-4 w-4 shrink-0" />
+            <span>{apiError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={refreshIngredients}
+            className="text-xs font-semibold underline hover:opacity-80 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isLoading && (
+        <p role="status" className="text-xs font-medium text-ink-muted">
+          Syncing ingredients with backend...
+        </p>
       )}
 
       {/* Summary metrics */}
@@ -376,7 +415,9 @@ function SmartIngredientInputPage() {
 
       {/* Subtle persistence note */}
       <p className="text-center text-xs text-ink-subtle">
-        Ingredients are stored temporarily in your browser for this frontend preview.
+        {dataSource === 'api'
+          ? 'Synced live with the Flask + Firestore backend.'
+          : 'Ingredients are stored temporarily in your browser for this frontend preview.'}{' '}
         Expiry dates are shown for tracking only — always inspect food before cooking.
       </p>
 

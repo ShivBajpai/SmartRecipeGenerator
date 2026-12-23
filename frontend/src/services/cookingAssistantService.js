@@ -1,4 +1,4 @@
-import apiClient from './apiClient'
+import apiClient, { isBackendConfigured } from './apiClient'
 import { SAMPLE_SUBSTITUTIONS } from '../utilities/sampleSubstitutionsData'
 import {
   detectStepDuration,
@@ -6,21 +6,25 @@ import {
 } from '../utilities/cookingAssistantHelpers'
 
 /**
- * Future backend integration points for the Cooking Assistant.
+ * Exact Flask + Gemini endpoint contracts inspected on origin/backend-ai
+ * (backend/routes/assistant_routes.py):
+ * - POST /api/recipes/substitute  { recipe_name, missing_ingredient, diet, allergies }
+ * - POST /api/recipes/adjust      { original_servings, new_servings, ingredients }
+ * - POST /api/chat                { recipe_name, ingredients, question }
  *
- * Inspection of backend/routes/ confirmed only /api/health and /api/health/db exist.
- * No chatbot or substitution endpoints are registered yet, so these remain empty
- * and the UI uses clearly labelled demonstration data. Never place API keys here.
+ * Active automatically when VITE_API_BASE_URL is configured and backend Stage 6
+ * is merged into the running backend. Otherwise uses clearly labelled demo data.
  */
-const SUBSTITUTION_API_ENDPOINT = ''
-const CHAT_API_ENDPOINT = ''
+const SUBSTITUTION_API_ENDPOINT = '/api/recipes/substitute'
+const ADJUST_SERVINGS_API_ENDPOINT = '/api/recipes/adjust'
+const CHAT_API_ENDPOINT = '/api/chat'
 
 export function isSubstitutionApiConfigured() {
-  return Boolean(import.meta.env.VITE_API_BASE_URL && SUBSTITUTION_API_ENDPOINT)
+  return Boolean(isBackendConfigured() && SUBSTITUTION_API_ENDPOINT)
 }
 
 export function isChatApiConfigured() {
-  return Boolean(import.meta.env.VITE_API_BASE_URL && CHAT_API_ENDPOINT)
+  return Boolean(isBackendConfigured() && CHAT_API_ENDPOINT)
 }
 
 function findDemoSubstitutions(ingredientName, dietaryPreference) {
@@ -52,6 +56,7 @@ export async function getIngredientSubstitutions({
   ingredientName,
   recipeTitle = '',
   dietary = 'No preference',
+  allergies = [],
 }) {
   if (!ingredientName) {
     return { options: [], source: 'demo', note: '' }
@@ -59,14 +64,27 @@ export async function getIngredientSubstitutions({
 
   if (isSubstitutionApiConfigured()) {
     const response = await apiClient.post(SUBSTITUTION_API_ENDPOINT, {
-      ingredient: ingredientName,
-      recipeTitle,
-      dietary,
+      recipe_name: recipeTitle || 'Recipe',
+      missing_ingredient: ingredientName,
+      diet: dietary === 'No preference' ? 'Any' : dietary,
+      allergies: Array.isArray(allergies) ? allergies : [],
     })
+    const rawSubs = Array.isArray(response.data?.substitutes)
+      ? response.data.substitutes
+      : []
+    const normalized = rawSubs.map((sub) => ({
+      name: sub.name || 'Alternative',
+      ratio: sub.suggested_quantity || 'To taste',
+      impact: [sub.reason, sub.taste_texture_differences].filter(Boolean).join(' '),
+      limitation:
+        sub.dietary_warnings && sub.dietary_warnings !== 'None'
+          ? sub.dietary_warnings
+          : 'Results vary by cooking method—always inspect ingredients.',
+    }))
     return {
-      options: Array.isArray(response.data?.options) ? response.data.options : [],
+      options: normalized,
       source: 'api',
-      note: '',
+      note: 'AI-suggested substitutes via backend Gemini service. Verify allergens before using.',
     }
   }
 
@@ -79,6 +97,23 @@ export async function getIngredientSubstitutions({
         ? 'Sample guidance only — results depend on brand, seasoning, and cooking method.'
         : `No pre-written sample substitute is listed for "${ingredientName}" under the ${dietary} filter yet.`,
   }
+}
+
+/**
+ * Optional backend serving-scaling helper matching POST /api/recipes/adjust.
+ */
+export async function adjustServingsApi({ originalServings, newServings, ingredients }) {
+  if (!isBackendConfigured()) return null
+  const response = await apiClient.post(ADJUST_SERVINGS_API_ENDPOINT, {
+    original_servings: Number(originalServings),
+    new_servings: Number(newServings),
+    ingredients: ingredients.map((item) => ({
+      name: item.name,
+      quantity: Number(item.originalQuantity ?? item.quantity),
+      unit: item.unit || '',
+    })),
+  })
+  return Array.isArray(response.data?.ingredients) ? response.data.ingredients : null
 }
 
 /**
@@ -100,14 +135,12 @@ export async function askCookingAssistant({
 
   if (isChatApiConfigured()) {
     const response = await apiClient.post(CHAT_API_ENDPOINT, {
-      message: question,
-      recipeTitle: recipe?.title || '',
-      currentStep: recipe?.steps?.[currentStepIndex] || '',
-      servings,
-      ingredients: scaledIngredients.map((item) => `${item.quantity} ${item.unit} ${item.name}`),
+      recipe_name: recipe?.title || 'Recipe',
+      ingredients: scaledIngredients.map((item) => `${item.quantity} ${item.unit} ${item.name}`.trim()),
+      question,
     })
     return {
-      reply: response.data?.reply || 'Sorry, no response was returned.',
+      reply: response.data?.answer || 'Sorry, no response was returned.',
       source: 'api',
     }
   }
