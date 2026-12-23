@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useUserProfile } from '../hooks/useUserProfile'
 import {
   getIngredientSubstitutions,
   isSubstitutionApiConfigured,
@@ -11,6 +12,7 @@ import { AlertCircleIcon, ChevronDownIcon, SwapIcon } from './Icons'
  * explains flavour/texture impact plus limitations honestly.
  */
 function IngredientSubstitutionPanel({ recipe, ingredients = [] }) {
+  const { preferences } = useUserProfile()
   const [selectedIngredient, setSelectedIngredient] = useState(
     () => ingredients[0]?.name || '',
   )
@@ -39,6 +41,7 @@ function IngredientSubstitutionPanel({ recipe, ingredients = [] }) {
           ingredientName: activeIngredient,
           recipeTitle: recipe?.title || '',
           dietary: recipe?.dietary || 'No preference',
+          allergies: preferences.allergies || [],
         })
         if (!cancelled) setResult(data)
       } catch {
@@ -54,7 +57,7 @@ function IngredientSubstitutionPanel({ recipe, ingredients = [] }) {
     return () => {
       cancelled = true
     }
-  }, [activeIngredient, recipe?.title, recipe?.dietary])
+  }, [activeIngredient, recipe?.title, recipe?.dietary, preferences.allergies])
 
   return (
     <section

@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { extractApiErrorMessage } from '../services/apiClient'
+import {
+  createLeftoverApi,
+  deleteLeftoverApi,
+  fetchLeftoversApi,
+  isLeftoversApiConfigured,
+  updateLeftoverApi,
+} from '../services/leftoverService'
 import {
   createInitialSampleLeftovers,
   LEFTOVER_CATEGORIES,
@@ -26,12 +34,18 @@ function loadLeftoversFromStorage() {
 }
 
 /**
- * Custom hook encapsulating leftover inventory state and temporary
- * localStorage persistence, mirroring useIngredients so swapping to a
- * Flask backend later only changes load/persist here.
+ * Custom hook encapsulating leftover inventory state.
+ * Uses the Flask + Firestore backend (/api/leftovers) when VITE_API_BASE_URL
+ * and auth/X-User-ID are configured; otherwise uses localStorage cleanly.
  */
 export function useLeftovers() {
-  const [leftovers, setLeftovers] = useState(loadLeftoversFromStorage)
+  const apiEnabled = isLeftoversApiConfigured()
+
+  const [leftovers, setLeftovers] = useState(() =>
+    apiEnabled ? [] : loadLeftoversFromStorage(),
+  )
+  const [isLoading, setIsLoading] = useState(apiEnabled)
+  const [apiError, setApiError] = useState('')
   const [storageError, setStorageError] = useState('')
 
   const persist = useCallback((nextList) => {
@@ -45,7 +59,49 @@ export function useLeftovers() {
     }
   }, [])
 
+  const refreshLeftovers = useCallback(async () => {
+    if (!apiEnabled) return
+    setIsLoading(true)
+    setApiError('')
+    try {
+      const { items } = await fetchLeftoversApi()
+      setLeftovers(items)
+    } catch (error) {
+      setApiError(
+        extractApiErrorMessage(error, 'Could not load leftovers from the backend.'),
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [apiEnabled])
+
   useEffect(() => {
+    if (!apiEnabled) return undefined
+    let cancelled = false
+    async function load() {
+      setIsLoading(true)
+      setApiError('')
+      try {
+        const { items } = await fetchLeftoversApi()
+        if (!cancelled) setLeftovers(items)
+      } catch (error) {
+        if (!cancelled) {
+          setApiError(
+            extractApiErrorMessage(error, 'Could not load leftovers from the backend.'),
+          )
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [apiEnabled])
+
+  useEffect(() => {
+    if (apiEnabled) return undefined
     function handleStorageChange(event) {
       if (event.key === LEFTOVER_STORAGE_KEY && event.newValue !== null) {
         try {
@@ -58,10 +114,23 @@ export function useLeftovers() {
     }
     window.addEventListener('storage', handleStorageChange)
     return () => window.removeEventListener('storage', handleStorageChange)
-  }, [])
+  }, [apiEnabled])
 
   const addLeftover = useCallback(
-    (formValues) => {
+    async (formValues) => {
+      if (apiEnabled) {
+        setApiError('')
+        try {
+          const created = await createLeftoverApi(formValues)
+          setLeftovers((prev) => [created, ...prev])
+          return created
+        } catch (error) {
+          const msg = extractApiErrorMessage(error, 'Failed to add leftover item.')
+          setApiError(msg)
+          throw new Error(msg)
+        }
+      }
+
       const now = new Date().toISOString()
       const newItem = {
         id: generateLeftoverId(),
@@ -85,11 +154,26 @@ export function useLeftovers() {
       })
       return newItem
     },
-    [persist],
+    [apiEnabled, persist],
   )
 
   const updateLeftover = useCallback(
-    (id, formValues) => {
+    async (id, formValues) => {
+      if (apiEnabled) {
+        setApiError('')
+        try {
+          const updated = await updateLeftoverApi(id, formValues)
+          setLeftovers((prev) =>
+            prev.map((item) => (item.id === id ? updated : item)),
+          )
+          return updated
+        } catch (error) {
+          const msg = extractApiErrorMessage(error, 'Failed to update leftover item.')
+          setApiError(msg)
+          throw new Error(msg)
+        }
+      }
+
       const now = new Date().toISOString()
       let updatedItem = null
 
@@ -117,18 +201,32 @@ export function useLeftovers() {
 
       return updatedItem
     },
-    [persist],
+    [apiEnabled, persist],
   )
 
   const deleteLeftover = useCallback(
-    (id) => {
+    async (id) => {
+      if (apiEnabled) {
+        setApiError('')
+        try {
+          await deleteLeftoverApi(id)
+          setLeftovers((prev) => prev.filter((item) => item.id !== id))
+          return true
+        } catch (error) {
+          const msg = extractApiErrorMessage(error, 'Failed to delete leftover item.')
+          setApiError(msg)
+          throw new Error(msg)
+        }
+      }
+
       setLeftovers((prev) => {
         const next = prev.filter((item) => item.id !== id)
         persist(next)
         return next
       })
+      return true
     },
-    [persist],
+    [apiEnabled, persist],
   )
 
   const categoryCounts = useMemo(() => {
@@ -150,6 +248,10 @@ export function useLeftovers() {
 
   return {
     leftovers,
+    isLoading,
+    apiError,
+    dataSource: apiEnabled ? 'api' : 'local',
+    refreshLeftovers,
     addLeftover,
     updateLeftover,
     deleteLeftover,

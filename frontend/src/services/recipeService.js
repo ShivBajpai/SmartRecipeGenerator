@@ -1,20 +1,30 @@
-import apiClient from './apiClient'
+import apiClient, { isBackendConfigured } from './apiClient'
 import { SAMPLE_RECIPES } from '../utilities/sampleRecipesData'
 
 /**
- * Future backend integration point.
- *
- * Inspection of backend/routes/ confirmed only /api/health and /api/health/db exist
- * today (plus backend/services/gemini_service.py for internal Gemini calls).
- * Once the backend team shares the live recipe-generation endpoint, set
- * RECIPE_API_ENDPOINT to that exact route and configure VITE_API_BASE_URL in .env.
+ * Real Flask + Gemini endpoint contract inspected on origin/backend-ai
+ * (backend/routes/recipe_routes.py):
+ *   POST /api/recipes/generate
+ *   Body:     { ingredients: string[], cuisine: string, diet: string, max_time: int, servings: int }
+ *   Response: { success: true, recipes: [{ id, name, description, cuisine, preparation_time,
+ *               cooking_time, difficulty, servings, ingredients, missing_ingredients,
+ *               instructions, substitutions, match_percentage }] }
  *
  * Do NOT place Gemini API keys or other secret credentials in frontend code.
+ * Enable by setting VITE_API_BASE_URL in frontend/.env once backend PRs are merged.
  */
-const RECIPE_API_ENDPOINT = ''
+const RECIPE_API_ENDPOINT = '/api/recipes/generate'
 
 export function isRecipeApiConfigured() {
-  return Boolean(import.meta.env.VITE_API_BASE_URL && RECIPE_API_ENDPOINT)
+  return Boolean(isBackendConfigured() && RECIPE_API_ENDPOINT)
+}
+
+function mapTimeBucketToMaxMinutes(bucket) {
+  if (bucket === 'under-15') return 15
+  if (bucket === '15-30') return 30
+  if (bucket === '30-60') return 60
+  if (bucket === 'over-60') return 120
+  return 45
 }
 
 /**
@@ -118,24 +128,35 @@ function normalizeApiRecipes(payload, selectedIngredients, requestedServings) {
     list.map((raw, index) => {
       const base = {
         id: raw.id || `api_recipe_${index + 1}`,
-        title: raw.title || raw.name || 'Untitled Recipe',
+        title: raw.name || raw.title || 'Untitled Recipe',
         description: raw.description || '',
         cuisine: raw.cuisine || 'Continental',
-        dietary: raw.dietary || 'Vegetarian',
+        dietary: raw.diet || raw.dietary || 'No preference',
         difficulty: raw.difficulty || 'Easy',
-        prepTimeMinutes: Number(raw.prepTimeMinutes ?? raw.prep_time ?? 10),
-        cookTimeMinutes: Number(raw.cookTimeMinutes ?? raw.cook_time ?? 20),
-        baseServings: Number(raw.servings ?? 2),
+        prepTimeMinutes: Number(raw.preparation_time ?? raw.prepTimeMinutes ?? 10),
+        cookTimeMinutes: Number(raw.cooking_time ?? raw.cookTimeMinutes ?? 20),
+        baseServings: Number(raw.servings ?? requestedServings ?? 2),
         image: raw.image || raw.imageUrl || null,
         ingredients: Array.isArray(raw.ingredients) ? raw.ingredients : [],
-        steps: Array.isArray(raw.steps)
-          ? raw.steps
-          : Array.isArray(raw.instructions)
-            ? raw.instructions
+        steps: Array.isArray(raw.instructions)
+          ? raw.instructions
+          : Array.isArray(raw.steps)
+            ? raw.steps
             : [],
+        substitutions: Array.isArray(raw.substitutions) ? raw.substitutions : [],
         source: 'api',
       }
-      return scoreAndEnrichRecipe(base, selectedIngredients, requestedServings)
+      const enriched = scoreAndEnrichRecipe(base, selectedIngredients, requestedServings)
+      // Preserve backend-calculated match_percentage and missing_ingredients when provided
+      return {
+        ...enriched,
+        matchPercentage: Number.isFinite(raw.match_percentage)
+          ? raw.match_percentage
+          : enriched.matchPercentage,
+        missingIngredients: Array.isArray(raw.missing_ingredients)
+          ? raw.missing_ingredients
+          : enriched.missingIngredients,
+      }
     }),
   )
 }
@@ -161,17 +182,14 @@ export async function generateRecipes({
   const difficulty = preferences.difficulty || 'Any'
   const servings = Math.max(1, Math.min(12, Number(preferences.servings) || 2))
 
-  // Path 1: Real Flask backend API (enabled once RECIPE_API_ENDPOINT & VITE_API_BASE_URL are set)
+  // Path 1: Real Flask + Gemini backend API matching origin/backend-ai schema
   if (isRecipeApiConfigured()) {
     const response = await apiClient.post(RECIPE_API_ENDPOINT, {
       ingredients: cleanedIngredients,
-      preferences: {
-        cuisine,
-        dietary,
-        cookingTime,
-        difficulty,
-        servings,
-      },
+      cuisine: cuisine === 'Any cuisine' ? 'Any' : cuisine,
+      diet: dietary === 'No preference' ? 'Any' : dietary,
+      max_time: mapTimeBucketToMaxMinutes(cookingTime),
+      servings,
     })
 
     const apiRecipes = normalizeApiRecipes(response.data, cleanedIngredients, servings)

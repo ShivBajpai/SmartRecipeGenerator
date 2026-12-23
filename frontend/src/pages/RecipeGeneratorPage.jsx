@@ -204,7 +204,7 @@ function RecipeGeneratorPage() {
     setSelectedNames([])
   }
 
-  function handleAddManualIngredient(event) {
+  async function handleAddManualIngredient(event) {
     event.preventDefault()
     const trimmed = manualInput.trim()
 
@@ -222,15 +222,22 @@ function RecipeGeneratorPage() {
       (item) => item.name.trim().toLowerCase() === key,
     )
 
+    let savedToPantryOk = false
     if (!alreadyExists) {
       if (saveToPantry) {
-        addIngredient({
-          name: trimmed,
-          category: 'Others',
-          quantity: 1,
-          unit: 'pieces',
-          expiryDate: '',
-        })
+        try {
+          await addIngredient({
+            name: trimmed,
+            category: 'Others',
+            quantity: 1,
+            unit: 'pieces',
+            expiryDate: '',
+          })
+          savedToPantryOk = true
+        } catch {
+          setManualError('Could not save to My Ingredients on the backend. Uncheck "Also save" to use temporarily.')
+          return
+        }
       } else {
         setCustomIngredients((prev) => [
           {
@@ -257,7 +264,7 @@ function RecipeGeneratorPage() {
     setToastMessage(
       alreadyExists
         ? `"${trimmed}" is already available and selected.`
-        : saveToPantry
+        : savedToPantryOk
           ? `Added "${trimmed}" to My Ingredients and selected it.`
           : `Added "${trimmed}" for this recipe search.`,
     )

@@ -1,4 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { extractApiErrorMessage } from '../services/apiClient'
+import {
+  createIngredientApi,
+  deleteIngredientApi,
+  fetchIngredientsApi,
+  isIngredientsApiConfigured,
+  updateIngredientApi,
+} from '../services/ingredientService'
 import {
   createInitialSampleIngredients,
   INGREDIENT_CATEGORIES,
@@ -23,12 +31,19 @@ function loadIngredientsFromStorage() {
 }
 
 /**
- * Custom hook encapsulating ingredient inventory state and temporary
- * localStorage persistence. Replace saveIngredients / loadIngredientsFromStorage
- * with apiClient calls once the Flask backend endpoints are ready.
+ * Custom hook encapsulating ingredient inventory state.
+ * - Uses the Flask + Firestore backend (/api/ingredients) when VITE_API_BASE_URL
+ *   and VITE_DEV_USER_ID are configured.
+ * - Otherwise uses localStorage cleanly for frontend development preview.
  */
 export function useIngredients() {
-  const [ingredients, setIngredients] = useState(loadIngredientsFromStorage)
+  const apiEnabled = isIngredientsApiConfigured()
+
+  const [ingredients, setIngredients] = useState(() =>
+    apiEnabled ? [] : loadIngredientsFromStorage(),
+  )
+  const [isLoading, setIsLoading] = useState(apiEnabled)
+  const [apiError, setApiError] = useState('')
   const [storageError, setStorageError] = useState('')
 
   const persist = useCallback((nextList) => {
@@ -42,8 +57,51 @@ export function useIngredients() {
     }
   }, [])
 
-  // Keep Dashboard & Ingredients in sync across tabs
+  const refreshIngredients = useCallback(async () => {
+    if (!apiEnabled) return
+    setIsLoading(true)
+    setApiError('')
+    try {
+      const remoteItems = await fetchIngredientsApi()
+      setIngredients(remoteItems)
+    } catch (error) {
+      setApiError(extractApiErrorMessage(error, 'Could not load ingredients from the backend.'))
+    } finally {
+      setIsLoading(false)
+    }
+  }, [apiEnabled])
+
+  // Initial fetch when connected to backend
   useEffect(() => {
+    if (!apiEnabled) return undefined
+    let cancelled = false
+
+    async function load() {
+      setIsLoading(true)
+      setApiError('')
+      try {
+        const remoteItems = await fetchIngredientsApi()
+        if (!cancelled) setIngredients(remoteItems)
+      } catch (error) {
+        if (!cancelled) {
+          setApiError(
+            extractApiErrorMessage(error, 'Could not load ingredients from the backend.'),
+          )
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false)
+      }
+    }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [apiEnabled])
+
+  // Keep Dashboard & Ingredients in sync across tabs (localStorage mode)
+  useEffect(() => {
+    if (apiEnabled) return undefined
     function handleStorageChange(event) {
       if (event.key === INGREDIENT_STORAGE_KEY && event.newValue !== null) {
         try {
@@ -57,10 +115,23 @@ export function useIngredients() {
 
     window.addEventListener('storage', handleStorageChange)
     return () => window.removeEventListener('storage', handleStorageChange)
-  }, [])
+  }, [apiEnabled])
 
   const addIngredient = useCallback(
-    (formValues) => {
+    async (formValues) => {
+      if (apiEnabled) {
+        setApiError('')
+        try {
+          const created = await createIngredientApi(formValues)
+          setIngredients((prev) => [created, ...prev])
+          return created
+        } catch (error) {
+          const msg = extractApiErrorMessage(error, 'Failed to add ingredient.')
+          setApiError(msg)
+          throw new Error(msg)
+        }
+      }
+
       const now = new Date().toISOString()
       const newItem = {
         id: generateIngredientId(),
@@ -82,11 +153,26 @@ export function useIngredients() {
       })
       return newItem
     },
-    [persist],
+    [apiEnabled, persist],
   )
 
   const updateIngredient = useCallback(
-    (id, formValues) => {
+    async (id, formValues) => {
+      if (apiEnabled) {
+        setApiError('')
+        try {
+          const updated = await updateIngredientApi(id, formValues)
+          setIngredients((prev) =>
+            prev.map((item) => (item.id === id ? updated : item)),
+          )
+          return updated
+        } catch (error) {
+          const msg = extractApiErrorMessage(error, 'Failed to update ingredient.')
+          setApiError(msg)
+          throw new Error(msg)
+        }
+      }
+
       const now = new Date().toISOString()
       let updatedItem = null
 
@@ -112,18 +198,32 @@ export function useIngredients() {
 
       return updatedItem
     },
-    [persist],
+    [apiEnabled, persist],
   )
 
   const deleteIngredient = useCallback(
-    (id) => {
+    async (id) => {
+      if (apiEnabled) {
+        setApiError('')
+        try {
+          await deleteIngredientApi(id)
+          setIngredients((prev) => prev.filter((item) => item.id !== id))
+          return true
+        } catch (error) {
+          const msg = extractApiErrorMessage(error, 'Failed to delete ingredient.')
+          setApiError(msg)
+          throw new Error(msg)
+        }
+      }
+
       setIngredients((prev) => {
         const next = prev.filter((item) => item.id !== id)
         persist(next)
         return next
       })
+      return true
     },
-    [persist],
+    [apiEnabled, persist],
   )
 
   const categoryCounts = useMemo(() => {
@@ -141,6 +241,10 @@ export function useIngredients() {
 
   return {
     ingredients,
+    isLoading,
+    apiError,
+    dataSource: apiEnabled ? 'api' : 'local',
+    refreshIngredients,
     addIngredient,
     updateIngredient,
     deleteIngredient,
