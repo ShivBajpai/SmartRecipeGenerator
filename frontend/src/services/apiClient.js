@@ -1,7 +1,7 @@
 import axios from 'axios'
 
 /**
- * Centralized Axios client for the Smart Recipe Generator Flask backend.
+ * Centralized Axios client for the YumAi Flask backend.
  *
  * Configure VITE_API_BASE_URL (and optionally VITE_DEV_USER_ID for the
  * X-User-ID header required by /api/ingredients* until real Firebase Auth ships)

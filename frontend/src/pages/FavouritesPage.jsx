@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
+import Dropdown from '../components/Dropdown'
 import {
-  ChevronDownIcon,
   FavouritesIcon,
   SearchIcon,
   SparklesIcon,
@@ -110,20 +110,14 @@ function FavouritesPage() {
               />
             </div>
 
-            <div className="relative shrink-0 sm:w-48">
-              <select
+            <div className="shrink-0 sm:w-52">
+              <Dropdown
+                id="favourites-sort-dd"
                 value={sortBy}
-                onChange={(event) => setSortBy(event.target.value)}
-                aria-label="Sort favourite recipes"
-                className="w-full appearance-none rounded-xl border border-sand bg-cream/60 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-              >
-                {SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+                onChange={setSortBy}
+                options={SORT_OPTIONS}
+                ariaLabel="Sort favourite recipes"
+              />
             </div>
           </div>
 

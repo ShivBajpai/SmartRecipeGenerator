@@ -22,6 +22,10 @@ function IconBase({ children, className = 'h-5 w-5', ...props }) {
   )
 }
 
+/**
+ * Minimal YumAi geometric emblem — clean botanical spark representing
+ * fresh ingredients meeting intelligent cooking guidance.
+ */
 export function BrandMark({ className = 'h-9 w-9 shrink-0' }) {
   return (
     <svg
@@ -31,12 +35,37 @@ export function BrandMark({ className = 'h-9 w-9 shrink-0' }) {
       className={className}
       aria-hidden="true"
     >
-      <rect width="64" height="64" rx="18" fill="#58785F" />
-      <path d="M18 35h28c0 9-6.2 15-14 15s-14-6-14-15Z" fill="#FBF7F0" />
-      <path d="M32 30c0-7 5-13 12-13 0 7-5 13-12 13Z" fill="#E8844C" />
-      <path d="M32 30c0-6-4-11-10-11 0 6 4 11 10 11Z" fill="#DCE9DD" />
-      <rect x="16" y="32" width="32" height="4" rx="2" fill="#FBF7F0" />
+      <rect width="64" height="64" rx="18" fill="#315C45" />
+      <path
+        d="M17 36c0 8.5 6.8 14 15 14s15-5.5 15-14H17Z"
+        fill="#F8F7F2"
+      />
+      <path
+        d="M32 31c0-8.2 5.4-14.5 13-14.5 0 8.2-5.4 14.5-13 14.5Z"
+        fill="#E9AD91"
+      />
+      <path
+        d="M32 31c0-6.2-4.2-11-10.5-11 0 6.2 4.2 11 10.5 11Z"
+        fill="#A5C9A8"
+      />
+      <circle cx="32" cy="14" r="2.2" fill="#F8F7F2" opacity="0.9" />
     </svg>
+  )
+}
+
+/**
+ * Clean YumAi wordmark pairing the emblem with crisp serif typography.
+ */
+export function YumAiWordmark({ compact = false, className = '' }) {
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <BrandMark className={compact ? 'h-8 w-8 shrink-0' : 'h-9 w-9 shrink-0'} />
+      {!compact && (
+        <span className="font-display text-[1.35rem] font-bold tracking-tight leading-none text-ink">
+          Yum<span className="text-sage">Ai</span>
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -619,6 +648,49 @@ export function ShieldAlertIcon(props) {
       <path d="M12 8v4" />
       <path d="M12 16h.01" />
     </IconBase>
+  )
+}
+
+export function MonitorIcon(props) {
+  return (
+    <IconBase {...props}>
+      <rect x="2" y="3" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="17" x2="12" y2="21" />
+    </IconBase>
+  )
+}
+
+export function LogOutIcon(props) {
+  return (
+    <IconBase {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </IconBase>
+  )
+}
+
+export function GoogleIcon({ className = 'h-5 w-5' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.27v3.11A12 12 0 0 0 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.3a7.18 7.18 0 0 1 0-4.6V6.59H1.27a12 12 0 0 0 0 10.82l4.01-3.11Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.59L5.28 9.7c.95-2.84 3.6-4.95 6.72-4.95Z"
+      />
+    </svg>
   )
 }
 

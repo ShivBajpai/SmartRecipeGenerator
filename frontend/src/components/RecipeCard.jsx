@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Button from './Button'
 import {
   ChefHatIcon,
@@ -11,9 +12,9 @@ import RecipeImage from './RecipeImage'
 
 const DIETARY_BADGE_STYLES = {
   Vegetarian: 'bg-sage-light text-sage-dark border-sage/20',
-  Vegan: 'bg-[#e6f3ec] text-[#1f5c3e] border-[#1f5c3e]/15',
-  Eggetarian: 'bg-amber-light text-amber border-amber/20',
-  'Non-vegetarian': 'bg-[#faeeea] text-[#9b3d2e] border-[#9b3d2e]/15',
+  Vegan: 'bg-sage-light text-sage-dark border-sage/25',
+  Eggetarian: 'bg-amber-light text-amber border-amber/25',
+  'Non-vegetarian': 'bg-apricot-light text-apricot-dark border-apricot/25',
 }
 
 const DIFFICULTY_STYLES = {
@@ -22,19 +23,19 @@ const DIFFICULTY_STYLES = {
   Hard: 'text-danger',
 }
 
-function getMatchTone(matchPercentage) {
-  if (matchPercentage >= 75) {
+function getMatchTone(matchPercentage, missingCount) {
+  if (missingCount === 0 || matchPercentage === 100) {
     return 'bg-sage text-white border-sage-dark/20'
   }
-  if (matchPercentage >= 45) {
+  if (missingCount <= 2 || matchPercentage >= 50) {
     return 'bg-apricot text-white border-apricot-dark/20'
   }
   return 'bg-white/95 text-ink border-sand'
 }
 
 /**
- * Premium editorial recipe result card displaying food photography, metadata,
- * ingredient match info, View Recipe action, and Save to Favourites toggle.
+ * Redesigned YumAi editorial recipe card with photo, match bucket indicator,
+ * available/missing counts, View Recipe, Save to Favourites, and Start Cooking CTA.
  */
 function RecipeCard({
   recipe,
@@ -44,6 +45,7 @@ function RecipeCard({
   showMatchInfo = true,
   index = 0,
 }) {
+  const navigate = useNavigate()
   const [heartPop, setHeartPop] = useState(false)
 
   const dietaryStyle =
@@ -54,20 +56,27 @@ function RecipeCard({
     : null
   const totalIngredients = recipe.ingredients?.length || 0
   const matchedCount = recipe.availableIngredients?.length || 0
+  const missingCount = recipe.missingIngredients?.length ?? Math.max(0, totalIngredients - matchedCount)
 
   function handleSaveClick(event) {
     event.stopPropagation()
     setHeartPop(true)
     onToggleFavourite(recipe)
-    window.setTimeout(() => setHeartPop(false), 360)
+    window.setTimeout(() => setHeartPop(false), 320)
+  }
+
+  function handleStartCooking() {
+    navigate('/assistant', {
+      state: { recipe },
+    })
   }
 
   return (
     <article
-      style={{ animationDelay: `${Math.min(index, 8) * 55}ms` }}
+      style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
       className="group animate-fade-up flex h-full flex-col overflow-hidden rounded-3xl border border-sand bg-white shadow-[var(--shadow-card)] transition-all duration-200 hover:-translate-y-1 hover:border-sand-strong hover:shadow-[var(--shadow-card-hover)]"
     >
-      {/* Food photo banner (favourite button placed as sibling to avoid nested interactive elements) */}
+      {/* Photo container (favourite toggle kept as sibling to avoid nested interactive elements) */}
       <div className="relative aspect-[4/3] w-full overflow-hidden border-b border-sand/60">
         <div
           onClick={() => onViewRecipe(recipe)}
@@ -89,33 +98,31 @@ function RecipeCard({
             className="transition-transform duration-500 group-hover:scale-[1.04]"
           />
 
-          {/* Subtle gradient scrim for top/bottom badges */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-ink/30 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/35 to-transparent"
           />
 
-          {/* Match badge (top-left) */}
           {showMatchInfo && matchPercentage !== null && (
             <span
               className={[
                 'absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-sm backdrop-blur-xs',
-                getMatchTone(matchPercentage),
+                getMatchTone(matchPercentage, missingCount),
               ].join(' ')}
             >
-              <span>{matchPercentage}% match</span>
+              <span>
+                {missingCount === 0 ? 'Ready · 100%' : `${matchPercentage}% match`}
+              </span>
             </span>
           )}
 
-          {/* Demo badge (bottom-left) */}
           {recipe.source === 'demo' && (
-            <span className="absolute bottom-2.5 left-3 rounded-full border border-white/40 bg-ink/60 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
-              Sample Recipe
+            <span className="absolute bottom-2.5 left-3 rounded-full border border-white/35 bg-black/55 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-xs">
+              Sample
             </span>
           )}
         </div>
 
-        {/* Favourite toggle (top-right, sibling to avoid nested buttons) */}
         <button
           type="button"
           onClick={handleSaveClick}
@@ -130,7 +137,7 @@ function RecipeCard({
             'focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/30',
             isSaved
               ? 'border-apricot/40 bg-white text-apricot'
-              : 'border-white/50 bg-white/88 text-ink-muted hover:bg-white hover:text-apricot',
+              : 'border-white/50 bg-white/90 text-ink-muted hover:bg-white hover:text-apricot',
             heartPop ? 'animate-pop' : '',
           ].join(' ')}
         >
@@ -142,11 +149,10 @@ function RecipeCard({
         </button>
       </div>
 
-      {/* Card body */}
+      {/* Body */}
       <div className="flex flex-1 flex-col p-5">
-        {/* Cuisine & dietary pills */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center rounded-full border border-sand bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
+          <span className="inline-flex items-center rounded-full border border-sand bg-cream-dark px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted">
             {recipe.cuisine}
           </span>
           <span
@@ -156,45 +162,44 @@ function RecipeCard({
           </span>
         </div>
 
-        {/* Title + description */}
-        <h3 className="mt-3 font-display text-[1.22rem] font-bold leading-snug text-ink line-clamp-2 transition-colors group-hover:text-sage-dark">
+        <h3 className="mt-3 font-display text-[1.2rem] font-bold leading-snug text-ink line-clamp-2 transition-colors group-hover:text-sage">
           {recipe.title}
         </h3>
         <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-muted line-clamp-2">
           {recipe.description}
         </p>
 
-        {/* Match progress bar */}
+        {/* Ingredient availability bar */}
         {showMatchInfo && totalIngredients > 0 && (
-          <div className="mt-4 rounded-xl border border-sand/70 bg-cream/60 px-3 py-2.5">
+          <div className="mt-4 rounded-xl border border-sand/80 bg-cream-dark/55 px-3 py-2.5">
             <div className="flex items-center justify-between gap-2 text-[11.5px]">
               <span className="font-semibold text-ink">
-                {matchedCount} of {totalIngredients} ingredients ready
+                {matchedCount} available
               </span>
-              <span className="text-ink-subtle">
-                {recipe.missingIngredients?.length
-                  ? `${recipe.missingIngredients.length} missing`
-                  : 'All set!'}
+              <span className={missingCount === 0 ? 'font-semibold text-sage' : 'text-ink-muted'}>
+                {missingCount === 0
+                  ? 'Nothing missing!'
+                  : `${missingCount} missing`}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sand/70">
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sand">
               <div
                 className={[
                   'h-full rounded-full transition-all duration-500',
-                  matchPercentage >= 75
+                  missingCount === 0
                     ? 'bg-sage'
-                    : matchPercentage >= 45
+                    : missingCount <= 2
                       ? 'bg-apricot'
                       : 'bg-ink-subtle/60',
                 ].join(' ')}
-                style={{ width: `${Math.max(matchPercentage || 0, 4)}%` }}
+                style={{ width: `${Math.max(matchPercentage || 0, 5)}%` }}
               />
             </div>
           </div>
         )}
 
-        {/* Prep / Cook / Difficulty / Servings metadata */}
-        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-sand/60 pt-3.5 text-xs text-ink-muted">
+        {/* Metadata strip */}
+        <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 border-t border-sand/70 pt-3.5 text-xs text-ink-muted">
           <div className="flex items-center gap-1.5">
             <ClockIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
             <span>
@@ -226,28 +231,25 @@ function RecipeCard({
           </div>
         </div>
 
-        {/* Actions */}
+        {/* Actions: View Recipe + Start Cooking */}
         <div className="mt-auto flex items-center gap-2 pt-4">
           <Button
             variant="primary"
             size="sm"
-            fullWidth
             onClick={() => onViewRecipe(recipe)}
+            className="flex-1"
           >
             View Recipe
           </Button>
           <Button
-            variant={isSaved ? 'secondary' : 'outline'}
+            variant="outline"
             size="sm"
-            onClick={handleSaveClick}
-            aria-label={isSaved ? 'Saved to favourites' : 'Save to favourites'}
-            className={isSaved ? 'px-3' : 'px-3 hover:border-apricot/40 hover:text-apricot'}
+            onClick={handleStartCooking}
+            aria-label={`Start cooking ${recipe.title}`}
+            className="flex-1 hover:border-sage/50 hover:text-sage-dark"
           >
-            {isSaved ? (
-              <HeartFilledIcon className="h-4 w-4" />
-            ) : (
-              <FavouritesIcon className="h-4 w-4" />
-            )}
+            <ChefHatIcon className="h-3.5 w-3.5" />
+            <span>Start Cooking</span>
           </Button>
         </div>
       </div>

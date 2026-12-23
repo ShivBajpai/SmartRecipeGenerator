@@ -1,6 +1,13 @@
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { setLocalPreviewAccess } from '../services/authService'
 import { SIDEBAR_NAV_SECTIONS } from '../utilities/navigation'
-import { BrandMark, ChevronLeftIcon, CloseIcon, NavIcon } from './Icons'
+import {
+  ChevronLeftIcon,
+  CloseIcon,
+  LogOutIcon,
+  NavIcon,
+  YumAiWordmark,
+} from './Icons'
 
 function getSidebarLinkClass({ isActive }, isCollapsed) {
   return [
@@ -9,14 +16,14 @@ function getSidebarLinkClass({ isActive }, isCollapsed) {
     isCollapsed ? 'justify-center px-2.5 py-2.5' : 'gap-3 px-3.5 py-2.5',
     isActive
       ? 'bg-sage-light text-sage-dark font-semibold'
-      : 'text-ink-muted hover:bg-cream hover:text-ink',
+      : 'text-ink-muted hover:bg-cream-dark hover:text-ink',
   ].join(' ')
 }
 
 /**
- * Responsive left navigation sidebar.
- * - On desktop (lg+): sticky sidebar that collapses smoothly to an icon rail.
- * - On tablet/mobile (<lg): slide-in drawer with backdrop overlay.
+ * Redesigned YumAi collapsible left sidebar.
+ * - Desktop (lg+): sticky collapsible rail.
+ * - Tablet/Mobile (<lg): slide-in drawer with backdrop.
  */
 function Sidebar({
   isCollapsed,
@@ -24,34 +31,33 @@ function Sidebar({
   isMobileOpen,
   onCloseMobile,
 }) {
+  const navigate = useNavigate()
+
+  function handleExitToLogin() {
+    setLocalPreviewAccess(false)
+    if (isMobileOpen) onCloseMobile()
+    navigate('/login')
+  }
+
   const sidebarContent = (isMobileDrawer = false) => {
     const collapsed = !isMobileDrawer && isCollapsed
 
     return (
       <div className="flex h-full flex-col bg-white">
-        {/* Sidebar brand header */}
+        {/* YumAi brand header */}
         <div
           className={[
-            'flex h-16 shrink-0 items-center border-b border-sand/75',
+            'flex h-16 shrink-0 items-center border-b border-sand/80',
             collapsed ? 'justify-center px-3' : 'justify-between px-5',
           ].join(' ')}
         >
           <Link
             to="/"
             onClick={isMobileDrawer ? onCloseMobile : undefined}
-            className="flex min-w-0 items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/20"
+            className="flex min-w-0 items-center rounded-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/20"
+            aria-label="YumAi home"
           >
-            <BrandMark className="h-8 w-8 shrink-0" />
-            {!collapsed && (
-              <div className="min-w-0 leading-none">
-                <span className="block truncate font-display text-[17px] font-bold tracking-tight text-ink">
-                  Smart Recipe
-                </span>
-                <span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.14em] text-sage">
-                  Generator
-                </span>
-              </div>
-            )}
+            <YumAiWordmark compact={collapsed} />
           </Link>
 
           {isMobileDrawer && (
@@ -75,7 +81,7 @@ function Sidebar({
             {SIDEBAR_NAV_SECTIONS.map((section) => (
               <div key={section.id}>
                 {!collapsed && (
-                  <p className="mb-1.5 px-3.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ink-subtle">
+                  <p className="mb-1.5 px-3.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
                     {section.label}
                   </p>
                 )}
@@ -103,7 +109,7 @@ function Sidebar({
                               className={[
                                 'h-[18px] w-[18px] shrink-0 transition-colors',
                                 isActive
-                                  ? 'text-sage-dark'
+                                  ? 'text-sage'
                                   : 'text-ink-subtle group-hover:text-ink',
                               ].join(' ')}
                             />
@@ -121,16 +127,30 @@ function Sidebar({
           </div>
         </nav>
 
-        {/* Bottom footer / collapse control */}
-        <div className="shrink-0 border-t border-sand/75 p-3">
+        {/* Bottom footer actions */}
+        <div className="shrink-0 space-y-2 border-t border-sand/80 p-3">
           {!collapsed && (
-            <div className="mb-2.5 rounded-xl border border-sand/80 bg-cream/75 px-3.5 py-2.5">
-              <p className="text-[11px] font-semibold text-sage-dark">Kitchen Tip</p>
+            <div className="rounded-2xl border border-sand bg-cream-dark/65 px-3.5 py-2.5">
+              <p className="text-[11px] font-semibold text-sage-dark">Pantry-first AI</p>
               <p className="mt-0.5 text-[11.5px] leading-relaxed text-ink-muted">
-                Keep pantry items updated for better recipe matches once AI search connects.
+                Keep My Ingredients updated for instant Ready to Cook matches.
               </p>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={handleExitToLogin}
+            title={collapsed ? 'Welcome / Login' : undefined}
+            className={[
+              'flex w-full items-center rounded-xl border border-sand bg-cream/60 py-2 text-xs font-medium text-ink-muted',
+              'transition-colors hover:border-sand-strong hover:bg-cream-dark hover:text-ink cursor-pointer',
+              collapsed ? 'justify-center px-2' : 'gap-2 px-3',
+            ].join(' ')}
+          >
+            <LogOutIcon className="h-3.5 w-3.5 shrink-0" />
+            {!collapsed && <span>Welcome / Sign In</span>}
+          </button>
 
           {!isMobileDrawer && (
             <button
@@ -139,7 +159,7 @@ function Sidebar({
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               className={[
                 'flex w-full items-center rounded-xl border border-sand bg-white py-2 text-xs font-medium text-ink-muted',
-                'transition-colors hover:bg-cream hover:text-ink cursor-pointer',
+                'transition-colors hover:bg-cream-dark hover:text-ink cursor-pointer',
                 collapsed ? 'justify-center px-2' : 'justify-between px-3',
               ].join(' ')}
             >
@@ -159,18 +179,16 @@ function Sidebar({
 
   return (
     <>
-      {/* Desktop docked sidebar */}
       <aside
         className={[
           'hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:shrink-0',
-          'border-r border-sand/80 bg-white transition-[width] duration-200 ease-in-out',
-          isCollapsed ? 'lg:w-[74px]' : 'lg:w-60',
+          'border-r border-sand bg-white transition-[width] duration-200 ease-in-out',
+          isCollapsed ? 'lg:w-[74px]' : 'lg:w-64',
         ].join(' ')}
       >
         {sidebarContent(false)}
       </aside>
 
-      {/* Mobile & tablet drawer */}
       {isMobileOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden"
@@ -180,7 +198,7 @@ function Sidebar({
         >
           <div
             onClick={onCloseMobile}
-            className="fixed inset-0 bg-ink/35 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-ink/40 backdrop-blur-[2px]"
             aria-hidden="true"
           />
           <aside className="relative z-10 flex h-full w-68 max-w-[84vw] flex-col border-r border-sand bg-white shadow-[var(--shadow-modal)]">

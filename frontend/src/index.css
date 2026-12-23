@@ -1,40 +1,85 @@
 @import "tailwindcss";
 
 @theme {
-  /* Refined food-tech palette: warm ivory, sage & forest green, subtle terracotta/peach */
-  --color-cream: #f9f6f0;
-  --color-cream-dark: #f1ece2;
-  --color-sand: #e5ddd0;
-  --color-sand-strong: #d5c9b7;
+  /* YumAi Light Mode Palette — Editorial, warm, Pinterest-inspired food-tech */
+  --color-cream: #f8f7f2;
+  --color-cream-dark: #f0f1e9;
+  --color-sand: #e1e5dc;
+  --color-sand-strong: #c9d1c2;
 
-  --color-sage: #3f6249;
-  --color-sage-dark: #2e4a36;
-  --color-sage-light: #ebf2ec;
-  --color-sage-soft: #d9e7dc;
+  --color-sage: #315c45;
+  --color-sage-dark: #254835;
+  --color-sage-light: #e8efe9;
+  --color-sage-soft: #d5e2d8;
+  --color-sage-muted: #4a6950; /* WCAG AA text companion to #66856C */
 
-  --color-apricot: #d96e3c;
-  --color-apricot-dark: #be5a2b;
-  --color-apricot-light: #fbf0ea;
+  --color-apricot: #c65d33; /* WCAG AA-safe terracotta text/button accent */
+  --color-apricot-dark: #9e4724;
+  --color-apricot-light: #f9ebe3;
+  --color-peach: #e9ad91; /* Soft editorial accent */
 
-  --color-danger: #b5453b;
-  --color-danger-dark: #96362e;
-  --color-danger-light: #faeceb;
+  --color-danger: #a93b32;
+  --color-danger-dark: #882c25;
+  --color-danger-light: #faecea;
 
-  --color-amber: #a86b16;
-  --color-amber-light: #fcf3e1;
+  --color-amber: #8f5810;
+  --color-amber-light: #fbf2e1;
 
-  --color-ink: #1c2b22;
-  --color-ink-muted: #5c685f;
-  --color-ink-subtle: #7c877f;
+  --color-ink: #202b25;
+  --color-ink-muted: #56625a; /* Refined from #68746C for >= 6.0:1 AA contrast */
+  --color-ink-subtle: #647068; /* >= 4.8:1 AA contrast on #FFFFFF & #F8F7F2 */
+
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
 
   /* Typography */
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Fraunces", ui-serif, Georgia, serif;
 
-  /* Soft realistic shadows */
-  --shadow-card: 0 1px 2px rgba(28, 43, 34, 0.04), 0 4px 16px rgba(28, 43, 34, 0.03);
-  --shadow-card-hover: 0 2px 6px rgba(28, 43, 34, 0.05), 0 12px 28px rgba(28, 43, 34, 0.06);
-  --shadow-modal: 0 24px 64px rgba(28, 43, 34, 0.16), 0 4px 12px rgba(28, 43, 34, 0.08);
+  /* Refined soft shadows */
+  --shadow-card: 0 1px 2px rgba(32, 43, 37, 0.04), 0 4px 16px rgba(32, 43, 37, 0.035);
+  --shadow-card-hover: 0 4px 10px rgba(32, 43, 37, 0.06), 0 14px 32px rgba(32, 43, 37, 0.07);
+  --shadow-modal: 0 24px 64px rgba(21, 27, 24, 0.18), 0 4px 14px rgba(21, 27, 24, 0.08);
+  --shadow-popover: 0 12px 32px rgba(21, 27, 24, 0.12), 0 2px 6px rgba(21, 27, 24, 0.06);
+}
+
+/* YumAi Dark Mode Palette — Refined Forest Charcoal (WCAG AA+ verified) */
+html[data-theme="dark"] {
+  --color-cream: #151b18;
+  --color-cream-dark: #29352d;
+  --color-sand: #3b493f;
+  --color-sand-strong: #4f6154;
+
+  --color-sage: #a5c9a8;
+  --color-sage-dark: #c0dfc2;
+  --color-sage-light: #26362b;
+  --color-sage-soft: #314537;
+  --color-sage-muted: #83a98a;
+
+  --color-apricot: #f0b69a;
+  --color-apricot-dark: #f6cdb9;
+  --color-apricot-light: #352720;
+  --color-peach: #f0b69a;
+
+  --color-danger: #f08a80;
+  --color-danger-dark: #f7aba3;
+  --color-danger-light: #3a2321;
+
+  --color-amber: #efc16e;
+  --color-amber-light: #342b1c;
+
+  --color-ink: #f2f5f0;
+  --color-ink-muted: #b6c1b8;
+  --color-ink-subtle: #99a69b; /* >= 5.1:1 AA contrast on #202923 */
+
+  --color-surface: #202923;
+  --color-surface-elevated: #26312a;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 20px rgba(0, 0, 0, 0.24);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.34), 0 16px 34px rgba(0, 0, 0, 0.3);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6), 0 4px 14px rgba(0, 0, 0, 0.36);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
 }
 
 @layer base {
@@ -45,6 +90,7 @@
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.18s ease, color 0.18s ease;
   }
 
   body {
@@ -52,13 +98,14 @@
     min-height: 100vh;
     overflow-x: clip;
     background-color: var(--color-cream);
+    color: var(--color-ink);
   }
 
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.018em;
   }
 
   button,
@@ -70,7 +117,41 @@
   }
 }
 
-/* Ensure custom-styled selects never display duplicate native chevrons on Windows */
+/* Dark-mode surface overrides so existing utility classes adapt seamlessly */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/85,
+html[data-theme="dark"] .bg-white\/88,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/92,
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: var(--color-surface) !important;
+}
+
+/* Ensure primary buttons in dark mode use crisp dark ink on light sage (#A5C9A8) */
+html[data-theme="dark"] .bg-sage.text-white {
+  color: #151b18 !important;
+}
+
+/* Ensure terracotta/peach CTA buttons in dark mode also maintain strong contrast */
+html[data-theme="dark"] .bg-apricot.text-white {
+  color: #151b18 !important;
+}
+
+/* Keep form controls high-contrast in dark mode */
+html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] textarea {
+  background-color: #1a221d;
+  color: #f2f5f0;
+  border-color: #3b493f;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #8f9d92;
+}
+
+/* Ensure custom-styled selects never display duplicate native chevrons */
 select.appearance-none {
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -82,56 +163,7 @@ select.appearance-none::-ms-expand {
   display: none;
 }
 
-/* Tasteful Forest Dark Theme toggled via Settings (html[data-theme="dark"]) */
-html[data-theme="dark"] {
-  --color-cream: #141c17;
-  --color-cream-dark: #1d2821;
-  --color-sand: #2c3b31;
-  --color-sand-strong: #3d4f43;
-
-  --color-sage: #6d9e79;
-  --color-sage-dark: #8fc19a;
-  --color-sage-light: #1e2d23;
-  --color-sage-soft: #26382b;
-
-  --color-apricot: #e48453;
-  --color-apricot-dark: #f09c70;
-  --color-apricot-light: #30221c;
-
-  --color-danger: #e2786d;
-  --color-danger-dark: #ee938a;
-  --color-danger-light: #33201e;
-
-  --color-amber: #e2a74d;
-  --color-amber-light: #312819;
-
-  --color-ink: #eef2ee;
-  --color-ink-muted: #b5c0b7;
-  --color-ink-subtle: #88968b;
-
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 20px rgba(0, 0, 0, 0.22);
-  --shadow-card-hover: 0 4px 10px rgba(0, 0, 0, 0.3), 0 14px 32px rgba(0, 0, 0, 0.28);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.3);
-  color-scheme: dark;
-}
-
-html[data-theme="dark"] .bg-white,
-html[data-theme="dark"] .bg-white\/85,
-html[data-theme="dark"] .bg-white\/88,
-html[data-theme="dark"] .bg-white\/90,
-html[data-theme="dark"] .bg-white\/92,
-html[data-theme="dark"] .bg-white\/95 {
-  background-color: #1c2620 !important;
-}
-
-html[data-theme="dark"] input,
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
-  background-color: #18211b;
-  color: #eef2ee;
-}
-
-/* Subtle custom scrollbars for sidebar and modal dialogs */
+/* Subtle custom scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -142,19 +174,19 @@ html[data-theme="dark"] textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(92, 104, 95, 0.22);
+  background-color: rgba(102, 133, 108, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(92, 104, 95, 0.36);
+  background-color: rgba(102, 133, 108, 0.45);
 }
 
-/* Subtle animations for recipe cards, loading skeletons, and modals */
+/* Subtle editorial motion */
 @keyframes srg-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -183,21 +215,41 @@ html[data-theme="dark"] textarea {
   }
 }
 
+@keyframes srg-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .animate-fade-up {
-  animation: srg-fade-up 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: srg-fade-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, #f1ece2 25%, #f9f6f0 50%, #f1ece2 75%);
+  background: linear-gradient(
+    90deg,
+    var(--color-cream-dark) 25%,
+    var(--color-cream) 50%,
+    var(--color-cream-dark) 75%
+  );
   background-size: 200% 100%;
   animation: srg-shimmer 1.6s ease-in-out infinite;
 }
 
 .animate-pop {
-  animation: srg-pop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: srg-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Clean print layout for the Smart Shopping List */
+.animate-dropdown-in {
+  animation: srg-dropdown-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Clean print layout for Shopping List */
 @media print {
   aside,
   header,
@@ -209,6 +261,7 @@ html[data-theme="dark"] textarea {
   html,
   body {
     background: #ffffff !important;
+    color: #202b25 !important;
   }
 
   main {
@@ -219,7 +272,7 @@ html[data-theme="dark"] textarea {
 
   .print-card {
     box-shadow: none !important;
-    border: 1px solid #d5c9b7 !important;
+    border: 1px solid #e1e5dc !important;
     break-inside: avoid;
   }
 }

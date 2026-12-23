@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import ConfirmDialog from '../components/ConfirmDialog'
+import Dropdown from '../components/Dropdown'
 import {
   AlertCircleIcon,
   CheckCircleIcon,
-  ChevronDownIcon,
   CloseIcon,
+  MonitorIcon,
   MoonIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -303,21 +304,13 @@ function SettingsPage() {
               <label htmlFor="profile-style" className="mb-1.5 block text-sm font-medium text-ink">
                 Preferred cooking style
               </label>
-              <div className="relative">
-                <select
-                  id="profile-style"
-                  value={cookingStyle}
-                  onChange={(event) => setCookingStyle(event.target.value)}
-                  className={`${INPUT_CLASS} appearance-none pr-9 cursor-pointer`}
-                >
-                  {COOKING_STYLE_OPTIONS.map((style) => (
-                    <option key={style} value={style}>
-                      {style}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-              </div>
+              <Dropdown
+                id="profile-style"
+                value={cookingStyle}
+                onChange={setCookingStyle}
+                options={COOKING_STYLE_OPTIONS}
+                ariaLabel="Preferred cooking style"
+              />
             </div>
           </div>
 
@@ -396,24 +389,16 @@ function SettingsPage() {
             <label htmlFor="pref-cuisine" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Preferred cuisine
             </label>
-            <div className="relative">
-              <select
-                id="pref-cuisine"
-                value={preferences.cuisine}
-                onChange={(event) => {
-                  updatePreferences({ cuisine: event.target.value })
-                  setFeedback('Preferred cuisine saved.')
-                }}
-                className={`${INPUT_CLASS} appearance-none pr-9 cursor-pointer`}
-              >
-                {PREFERRED_CUISINE_OPTIONS.map((cuisine) => (
-                  <option key={cuisine} value={cuisine}>
-                    {cuisine}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-            </div>
+            <Dropdown
+              id="pref-cuisine"
+              value={preferences.cuisine}
+              onChange={(val) => {
+                updatePreferences({ cuisine: val })
+                setFeedback('Preferred cuisine saved.')
+              }}
+              options={PREFERRED_CUISINE_OPTIONS}
+              ariaLabel="Preferred cuisine"
+            />
           </div>
 
           {/* Dietary preference */}
@@ -421,24 +406,16 @@ function SettingsPage() {
             <label htmlFor="pref-diet" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Dietary preference
             </label>
-            <div className="relative">
-              <select
-                id="pref-diet"
-                value={preferences.dietary}
-                onChange={(event) => {
-                  updatePreferences({ dietary: event.target.value })
-                  setFeedback('Dietary preference saved.')
-                }}
-                className={`${INPUT_CLASS} appearance-none pr-9 cursor-pointer`}
-              >
-                {DIETARY_PREFERENCE_OPTIONS.map((diet) => (
-                  <option key={diet} value={diet}>
-                    {diet}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-            </div>
+            <Dropdown
+              id="pref-diet"
+              value={preferences.dietary}
+              onChange={(val) => {
+                updatePreferences({ dietary: val })
+                setFeedback('Dietary preference saved.')
+              }}
+              options={DIETARY_PREFERENCE_OPTIONS}
+              ariaLabel="Dietary preference"
+            />
           </div>
 
           {/* Preferred cooking time */}
@@ -446,24 +423,16 @@ function SettingsPage() {
             <label htmlFor="pref-cook-time" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Preferred cooking time
             </label>
-            <div className="relative">
-              <select
-                id="pref-cook-time"
-                value={preferences.cookingTime}
-                onChange={(event) => {
-                  updatePreferences({ cookingTime: event.target.value })
-                  setFeedback('Cooking time preference saved.')
-                }}
-                className={`${INPUT_CLASS} appearance-none pr-9 cursor-pointer`}
-              >
-                {COOKING_TIME_PREFERENCE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-            </div>
+            <Dropdown
+              id="pref-cook-time"
+              value={preferences.cookingTime}
+              onChange={(val) => {
+                updatePreferences({ cookingTime: val })
+                setFeedback('Cooking time preference saved.')
+              }}
+              options={COOKING_TIME_PREFERENCE_OPTIONS}
+              ariaLabel="Preferred cooking time"
+            />
           </div>
 
           {/* Default serving size */}
@@ -588,20 +557,20 @@ function SettingsPage() {
             Switch between warm ivory light mode and forest dark mode.
           </p>
 
-          <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="mt-4 grid grid-cols-3 gap-2.5">
             <button
               type="button"
               aria-pressed={settings.theme === 'light'}
               onClick={() => updateSettings({ theme: 'light' })}
               className={[
-                'flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all cursor-pointer',
+                'flex flex-col items-center gap-2 rounded-2xl border p-3.5 transition-all cursor-pointer',
                 settings.theme === 'light'
-                  ? 'border-sage bg-sage-light/70 text-sage-dark font-semibold'
-                  : 'border-sand bg-cream/40 text-ink-muted hover:border-sand-strong',
+                  ? 'border-sage bg-sage-light/75 text-sage-dark font-semibold'
+                  : 'border-sand bg-cream-dark/45 text-ink-muted hover:border-sand-strong',
               ].join(' ')}
             >
               <SunIcon className="h-5 w-5" />
-              <span className="text-sm">Light Theme</span>
+              <span className="text-xs sm:text-sm">Light</span>
             </button>
 
             <button
@@ -609,14 +578,29 @@ function SettingsPage() {
               aria-pressed={settings.theme === 'dark'}
               onClick={() => updateSettings({ theme: 'dark' })}
               className={[
-                'flex flex-col items-center gap-2 rounded-2xl border p-4 transition-all cursor-pointer',
+                'flex flex-col items-center gap-2 rounded-2xl border p-3.5 transition-all cursor-pointer',
                 settings.theme === 'dark'
-                  ? 'border-sage bg-sage-light/70 text-sage-dark font-semibold'
-                  : 'border-sand bg-cream/40 text-ink-muted hover:border-sand-strong',
+                  ? 'border-sage bg-sage-light/75 text-sage-dark font-semibold'
+                  : 'border-sand bg-cream-dark/45 text-ink-muted hover:border-sand-strong',
               ].join(' ')}
             >
               <MoonIcon className="h-5 w-5" />
-              <span className="text-sm">Dark Theme</span>
+              <span className="text-xs sm:text-sm">Dark</span>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={settings.theme === 'system'}
+              onClick={() => updateSettings({ theme: 'system' })}
+              className={[
+                'flex flex-col items-center gap-2 rounded-2xl border p-3.5 transition-all cursor-pointer',
+                settings.theme === 'system'
+                  ? 'border-sage bg-sage-light/75 text-sage-dark font-semibold'
+                  : 'border-sand bg-cream-dark/45 text-ink-muted hover:border-sand-strong',
+              ].join(' ')}
+            >
+              <MonitorIcon className="h-5 w-5" />
+              <span className="text-xs sm:text-sm">System</span>
             </button>
           </div>
         </div>

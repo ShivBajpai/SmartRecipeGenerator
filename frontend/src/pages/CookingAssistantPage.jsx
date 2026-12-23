@@ -20,11 +20,13 @@ import ServingAdjuster from '../components/ServingAdjuster'
 import { useCookingProgress } from '../hooks/useCookingProgress'
 import { useCookingTimer } from '../hooks/useCookingTimer'
 import { useFavourites } from '../hooks/useFavourites'
+import { useIngredients } from '../hooks/useIngredients'
+import { useUserProfile } from '../hooks/useUserProfile'
+import { discoverPantryRecipes } from '../services/recipeService'
 import {
   calculateScaledQuantity,
   detectStepDuration,
 } from '../utilities/cookingAssistantHelpers'
-import { SAMPLE_RECIPES } from '../utilities/sampleRecipesData'
 
 /**
  * Interactive Cooking Workspace mounted with a fresh `key` per active recipe
@@ -34,6 +36,8 @@ function ActiveCookingWorkspace({
   recipe,
   savedSession,
   timer,
+  pantryIngredients,
+  preferences,
   onSaveProgress,
   onMarkCompleted,
   onRestartSession,
@@ -332,6 +336,8 @@ function ActiveCookingWorkspace({
             currentStepIndex={currentStepIndex}
             servings={servings}
             scaledIngredients={scaledIngredients}
+            pantryIngredients={pantryIngredients}
+            preferences={preferences}
           />
         </div>
 
@@ -387,10 +393,22 @@ function CookingAssistantPage() {
     restartSession,
   } = useCookingProgress()
   const { favourites } = useFavourites()
+  const { ingredients: pantryIngredients } = useIngredients()
+  const { preferences } = useUserProfile()
   const timer = useCookingTimer()
 
   const [selectedRecipe, setSelectedRecipe] = useState(() => routedRecipe)
   const [showPicker, setShowPicker] = useState(false)
+
+  const pantryDiscovery = useMemo(
+    () =>
+      discoverPantryRecipes({
+        ingredients: pantryIngredients,
+        preferences,
+        source: 'demo',
+      }),
+    [pantryIngredients, preferences],
+  )
 
   // If user arrives with a new recipe via router state, activate it immediately
   const activeRecipe = !showPicker
@@ -412,6 +430,8 @@ function CookingAssistantPage() {
         recipe={activeRecipe}
         savedSession={savedSession}
         timer={timer}
+        pantryIngredients={pantryIngredients}
+        preferences={preferences}
         onSaveProgress={upsertSession}
         onMarkCompleted={markSessionCompleted}
         onRestartSession={restartSession}
@@ -420,11 +440,8 @@ function CookingAssistantPage() {
     )
   }
 
-  // Otherwise show a welcoming, distraction-free Recipe Selector / Resume hub
-  const starterSampleRecipes = SAMPLE_RECIPES.slice(0, 6).map((recipe) => ({
-    ...recipe,
-    source: 'demo',
-  }))
+  // Otherwise show a pantry-aware Cooking Assistant Hub with live recommendations & chat
+  const recommendedPantryRecipes = pantryDiscovery.all.slice(0, 6)
 
   return (
     <div className="space-y-8">
@@ -574,29 +591,52 @@ function CookingAssistantPage() {
         </section>
       )}
 
-      {/* Sample Recipes Quick Start */}
+      {/* Pantry-Aware Cooking Assistant Chat */}
+      <CookingChatAssistant
+        pantryIngredients={pantryIngredients}
+        preferences={preferences}
+      />
+
+      {/* Pantry-Prioritized Recipe Suggestions */}
       <section aria-labelledby="sample-cook-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="sample-cook-heading" className="text-xl font-bold text-ink">
-            Quick Start with Sample Recipes
-          </h2>
+          <div>
+            <h2 id="sample-cook-heading" className="text-xl font-bold text-ink">
+              Recommended From Your Pantry
+            </h2>
+            <p className="mt-0.5 text-xs text-ink-muted">
+              Prioritizing dishes that use your {pantryIngredients.length} pantry items with minimal extra shopping.
+            </p>
+          </div>
           <span className="rounded-full border border-apricot/25 bg-apricot-light px-2.5 py-0.5 text-[10.5px] font-semibold text-apricot-dark">
-            Demo Mode
+            Pantry-Aware · Demo Data
           </span>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {starterSampleRecipes.map((recipe) => (
+          {recommendedPantryRecipes.map((recipe) => (
             <article
               key={`sample-cook-${recipe.id}`}
               className="flex flex-col overflow-hidden rounded-3xl border border-sand bg-white shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)]"
             >
-              <div className="h-36 w-full overflow-hidden border-b border-sand/60">
+              <div className="relative h-36 w-full overflow-hidden border-b border-sand/60">
                 <RecipeImage
                   src={recipe.image}
                   alt={recipe.title}
                   cuisine={recipe.cuisine}
                 />
+                <span
+                  className={[
+                    'absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-semibold',
+                    recipe.missingCount === 0
+                      ? 'bg-sage text-white'
+                      : 'bg-apricot text-white',
+                  ].join(' ')}
+                >
+                  {recipe.missingCount === 0
+                    ? 'Ready to Cook'
+                    : `${recipe.missingCount} missing`}
+                </span>
               </div>
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-center gap-1.5 text-[11px] font-semibold text-ink-subtle">
@@ -604,7 +644,7 @@ function CookingAssistantPage() {
                   <span aria-hidden="true">·</span>
                   <span>{(recipe.prepTimeMinutes || 0) + (recipe.cookTimeMinutes || 0)} min</span>
                   <span aria-hidden="true">·</span>
-                  <span>{recipe.difficulty}</span>
+                  <span>{recipe.matchPercentage}% match</span>
                 </div>
                 <h3 className="mt-1 font-display text-lg font-bold text-ink line-clamp-1">
                   {recipe.title}

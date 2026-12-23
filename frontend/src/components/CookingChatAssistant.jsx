@@ -12,38 +12,57 @@ import {
   TrashIcon,
 } from './Icons'
 
-const SUGGESTED_QUESTIONS = [
+const SUGGESTED_QUESTIONS_WITH_RECIPE = [
   'How do I know when this step is complete?',
-  'What can I use instead of an ingredient?',
+  'What ingredients am I missing for this recipe?',
   'Can I make this recipe less spicy?',
   'How can I adjust the recipe for more people?',
 ]
 
-function createWelcomeMessage(recipeTitle, apiConfigured) {
+const SUGGESTED_QUESTIONS_PANTRY = [
+  'What can I cook with what I have?',
+  'Suggest something using potatoes and cheese.',
+  'Can I make something without onions?',
+  'What can I prepare in 20 minutes?',
+]
+
+function createWelcomeMessage(recipeTitle, pantryCount, apiConfigured) {
+  if (apiConfigured) {
+    return {
+      id: `msg_welcome_${recipeTitle || 'pantry'}`,
+      role: 'assistant',
+      source: 'api',
+      text: recipeTitle
+        ? `Hi! I’m ready to help while you cook ${recipeTitle} (with ${pantryCount} pantry items in view).`
+        : `Hi! I can help you decide what to cook using the ${pantryCount} ingredients currently in your pantry.`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    }
+  }
   return {
-    id: `msg_welcome_${recipeTitle}`,
+    id: `msg_welcome_${recipeTitle || 'pantry'}`,
     role: 'assistant',
-    source: apiConfigured ? 'api' : 'demo',
-    text: apiConfigured
-      ? `Hi! I’m ready to help while you cook ${recipeTitle}. Ask anything about timing, substitutions, spice level, or scaling.`
-      : `Demo mode active (AI chatbot backend is not connected yet). While you cook ${recipeTitle}, tap a quick question below or ask about step timing, substitutions, spice level, or servings for clearly labelled sample guidance.`,
+    source: 'demo',
+    text: recipeTitle
+      ? `Demo mode active. While you cook ${recipeTitle}, I have ${pantryCount} pantry items in context. Ask about step completion, missing items, spice level, or substitutions.`
+      : `Demo mode active. I can see ${pantryCount} items in your YumAi pantry—ask "What can I cook with what I have?" or tap a quick prompt below.`,
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
   }
 }
 
 /**
- * "Ask Your Cooking Assistant" conversational panel.
- * Clearly distinguishes sample demo responses from future live AI responses.
+ * "Ask Your Cooking Assistant" pantry-aware conversational panel.
  */
 function CookingChatAssistant({
-  recipe,
+  recipe = null,
   currentStepIndex = 0,
   servings = 2,
   scaledIngredients = [],
+  pantryIngredients = [],
+  preferences = {},
 }) {
   const apiConfigured = isChatApiConfigured()
   const [messages, setMessages] = useState(() => [
-    createWelcomeMessage(recipe?.title || 'this dish', apiConfigured),
+    createWelcomeMessage(recipe?.title || '', pantryIngredients.length, apiConfigured),
   ])
   const [input, setInput] = useState('')
   const [isSending, setIsSending] = useState(false)
@@ -77,6 +96,8 @@ function CookingChatAssistant({
         currentStepIndex,
         servings,
         scaledIngredients,
+        pantryIngredients,
+        preferences,
       })
 
       setMessages((prev) => [
@@ -108,8 +129,14 @@ function CookingChatAssistant({
 
   function handleClearChat() {
     setError('')
-    setMessages([createWelcomeMessage(recipe?.title || 'this dish', apiConfigured)])
+    setMessages([
+      createWelcomeMessage(recipe?.title || '', pantryIngredients.length, apiConfigured),
+    ])
   }
+
+  const suggestedQuestions = recipe
+    ? SUGGESTED_QUESTIONS_WITH_RECIPE
+    : SUGGESTED_QUESTIONS_PANTRY
 
   return (
     <section
@@ -127,8 +154,13 @@ function CookingChatAssistant({
             <span>Ask Your Cooking Assistant</span>
           </h2>
           <p className="mt-1 text-xs text-ink-muted">
-            Quick guidance while cooking{' '}
-            <span className="font-semibold text-ink">{recipe?.title}</span>.
+            {recipe ? (
+              <>
+                Cooking <span className="font-semibold text-ink">{recipe.title}</span> ·{' '}
+              </>
+            ) : null}
+            Using <span className="font-semibold text-ink">{pantryIngredients.length}</span>{' '}
+            pantry items as context.
           </p>
         </div>
 
@@ -153,7 +185,7 @@ function CookingChatAssistant({
 
       {/* Starter prompt chips */}
       <div className="mt-3.5 flex flex-wrap gap-1.5">
-        {SUGGESTED_QUESTIONS.map((question) => (
+        {suggestedQuestions.map((question) => (
           <button
             key={question}
             type="button"

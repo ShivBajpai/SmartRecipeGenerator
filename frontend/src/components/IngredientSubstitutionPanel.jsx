@@ -4,7 +4,8 @@ import {
   getIngredientSubstitutions,
   isSubstitutionApiConfigured,
 } from '../services/cookingAssistantService'
-import { AlertCircleIcon, ChevronDownIcon, SwapIcon } from './Icons'
+import { AlertCircleIcon, SwapIcon } from './Icons'
+import Dropdown from './Dropdown'
 
 /**
  * "Missing an Ingredient?" substitution assistant panel.
@@ -90,23 +91,16 @@ function IngredientSubstitutionPanel({ recipe, ingredients = [] }) {
       </div>
 
       {/* Ingredient selector */}
-      <div className="relative mt-4">
-        <label htmlFor="substitution-ingredient-select" className="sr-only">
-          Choose an ingredient to substitute
-        </label>
-        <select
+      <div className="mt-4">
+        <Dropdown
           id="substitution-ingredient-select"
           value={activeIngredient}
-          onChange={(event) => setSelectedIngredient(event.target.value)}
-          className="w-full appearance-none rounded-xl border border-sand bg-cream/60 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-        >
-          {ingredients.map((item) => (
-            <option key={item.name} value={item.name}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-        <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+          onChange={setSelectedIngredient}
+          options={ingredients.map((item) => ({ value: item.name, label: item.name }))}
+          searchable={ingredients.length > 5}
+          searchPlaceholder="Search ingredient..."
+          ariaLabel="Choose an ingredient to substitute"
+        />
       </div>
 
       {/* Loading / error / results */}

@@ -309,7 +309,7 @@ export function groupItemsByCategory(items) {
 export function formatShoppingListAsText(items, estimatedTotal = null) {
   const pending = items.filter((item) => !item.purchased)
   const purchased = items.filter((item) => item.purchased)
-  const lines = ['Smart Shopping List', '-------------------']
+  const lines = ['YumAi Shopping List', '-------------------']
 
   if (pending.length > 0) {
     lines.push('', 'TO BUY:')

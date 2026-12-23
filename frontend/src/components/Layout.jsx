@@ -22,15 +22,15 @@ function Layout({ children }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Navbar onOpenMobileMenu={mobileMenu.open} />
 
-        <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <main className="mx-auto w-full max-w-[1220px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
           {children}
         </main>
 
-        <footer className="border-t border-sand/70 bg-cream-dark/35">
-          <div className="mx-auto flex w-full max-w-[1180px] flex-col items-center justify-between gap-1.5 px-4 py-4 text-xs text-ink-subtle sm:flex-row sm:px-6 lg:px-8">
+        <footer className="border-t border-sand/80 bg-cream-dark/40">
+          <div className="mx-auto flex w-full max-w-[1220px] flex-col items-center justify-between gap-1.5 px-4 py-4 text-xs text-ink-subtle sm:flex-row sm:px-6 lg:px-8">
             <p>
-              <span className="font-semibold text-ink-muted">Smart Recipe Generator</span> ·
-              College Project Frontend
+              <span className="font-semibold text-ink">YumAi</span> · Intelligent Cooking
+              Assistant
             </p>
             <p>Built with React, Vite &amp; Tailwind CSS</p>
           </div>

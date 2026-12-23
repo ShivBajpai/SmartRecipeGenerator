@@ -5,6 +5,7 @@ import {
   SHOPPING_UNITS,
 } from '../utilities/shoppingConstants'
 import Button from './Button'
+import Dropdown from './Dropdown'
 import Modal from './Modal'
 
 const INPUT_CLASS =
@@ -136,18 +137,16 @@ function ShoppingFormBody({ initialItem, isEditing, onSave, onClose }) {
         <label htmlFor="shop-category" className="mb-1.5 block text-sm font-medium text-ink">
           Category <span className="text-danger">*</span>
         </label>
-        <select
+        <Dropdown
           id="shop-category"
           value={form.category}
-          onChange={(event) => updateField('category', event.target.value)}
-          className={`${INPUT_CLASS} ${errors.category ? ERROR_INPUT_CLASS : ''}`}
-        >
-          {SHOPPING_CATEGORIES.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => updateField('category', val)}
+          options={SHOPPING_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+          searchable
+          searchPlaceholder="Search category..."
+          hasError={Boolean(errors.category)}
+          ariaLabel="Shopping item category"
+        />
         {errors.category && (
           <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.category}
@@ -181,18 +180,16 @@ function ShoppingFormBody({ initialItem, isEditing, onSave, onClose }) {
           <label htmlFor="shop-unit" className="mb-1.5 block text-sm font-medium text-ink">
             Unit <span className="text-danger">*</span>
           </label>
-          <select
+          <Dropdown
             id="shop-unit"
             value={form.unit}
-            onChange={(event) => updateField('unit', event.target.value)}
-            className={`${INPUT_CLASS} ${errors.unit ? ERROR_INPUT_CLASS : ''}`}
-          >
-            {SHOPPING_UNITS.map((unit) => (
-              <option key={unit.value} value={unit.value}>
-                {unit.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => updateField('unit', val)}
+            options={SHOPPING_UNITS}
+            searchable
+            searchPlaceholder="Search unit..."
+            hasError={Boolean(errors.unit)}
+            ariaLabel="Shopping item unit"
+          />
           {errors.unit && (
             <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
               {errors.unit}

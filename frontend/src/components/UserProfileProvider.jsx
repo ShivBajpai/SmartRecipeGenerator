@@ -30,13 +30,19 @@ function writeJson(key, value) {
   }
 }
 
+function resolveTheme(mode) {
+  if (mode === 'dark') return 'dark'
+  if (mode === 'light') return 'light'
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  }
+  return 'light'
+}
+
 /**
- * Shared React Context provider exposing live User Profile, Cooking Preferences,
- * and App Settings (Light/Dark theme, reminders) across Header, Dashboard,
- * Recipe Generator, and Settings—backed by localStorage with cross-tab sync.
- *
- * Authentication is not yet implemented on the backend, so no email/auth data
- * is fabricated here.
+ * Shared React Context provider exposing live YumAi User Profile, Cooking Preferences,
+ * and App Settings (Light / Dark / System theme, reminders) with localStorage persistence
+ * and cross-tab sync.
  */
 function UserProfileProvider({ children }) {
   const [profile, setProfile] = useState(() =>
@@ -50,9 +56,19 @@ function UserProfileProvider({ children }) {
   )
   const [storageWarning, setStorageWarning] = useState('')
 
+  // Apply resolved theme (supports 'light' | 'dark' | 'system') immediately
   useEffect(() => {
-    const theme = settings.theme === 'dark' ? 'dark' : 'light'
-    document.documentElement.setAttribute('data-theme', theme)
+    const apply = () => {
+      document.documentElement.setAttribute('data-theme', resolveTheme(settings.theme))
+    }
+    apply()
+
+    if (settings.theme === 'system' && window.matchMedia) {
+      const mql = window.matchMedia('(prefers-color-scheme: dark)')
+      mql.addEventListener('change', apply)
+      return () => mql.removeEventListener('change', apply)
+    }
+    return undefined
   }, [settings.theme])
 
   useEffect(() => {
