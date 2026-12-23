@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Button from '../components/Button'
 import ConfirmDialog from '../components/ConfirmDialog'
+import Dropdown from '../components/Dropdown'
 import {
   CheckCircleIcon,
-  ChevronDownIcon,
   CopyIcon,
   PlusIcon,
   PrinterIcon,
@@ -392,36 +392,24 @@ function ShoppingListPage() {
               />
             </div>
 
-            <div className="relative shrink-0 md:w-44">
-              <select
+            <div className="shrink-0 md:w-44">
+              <Dropdown
+                id="shopping-status-dd"
                 value={selectedStatus}
-                onChange={(event) => setSelectedStatus(event.target.value)}
-                aria-label="Filter items by status"
-                className="w-full appearance-none rounded-xl border border-sand bg-cream/60 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-              >
-                {SHOPPING_STATUS_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+                onChange={setSelectedStatus}
+                options={SHOPPING_STATUS_OPTIONS}
+                ariaLabel="Filter items by status"
+              />
             </div>
 
-            <div className="relative shrink-0 md:w-48">
-              <select
+            <div className="shrink-0 md:w-52">
+              <Dropdown
+                id="shopping-sort-dd"
                 value={sortBy}
-                onChange={(event) => setSortBy(event.target.value)}
-                aria-label="Sort shopping items"
-                className="w-full appearance-none rounded-xl border border-sand bg-cream/60 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-              >
-                {SHOPPING_SORT_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+                onChange={setSortBy}
+                options={SHOPPING_SORT_OPTIONS}
+                ariaLabel="Sort shopping items"
+              />
             </div>
 
             <label className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-sand bg-cream/55 px-3.5 py-2.5 text-xs font-semibold text-ink cursor-pointer select-none">

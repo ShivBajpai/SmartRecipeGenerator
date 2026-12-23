@@ -1,5 +1,5 @@
 /**
- * Central navigation and page metadata for Smart Recipe Generator.
+ * Central navigation and page metadata for YumAi.
  * Keeping routes, labels, icons, and placeholder details in one file
  * ensures the Sidebar, Top Header, and pages stay in sync with no duplicate routes.
  */

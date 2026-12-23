@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Button from '../components/Button'
+import Dropdown from '../components/Dropdown'
 import {
   AlertCircleIcon,
   CalendarIcon,
+  CheckCircleIcon,
   CheckIcon,
-  ChevronDownIcon,
   ClockIcon,
   CloseIcon,
   FavouritesIcon,
@@ -42,14 +43,21 @@ import {
   DIFFICULTY_OPTIONS,
 } from '../utilities/sampleRecipesData'
 
+const PAGE_SIZE = 6
+
 /**
- * AI Recipe Generator module ("What shall we cook today?").
+ * YumAi Pantry-Aware AI Recipe Generator ("What shall we cook today?").
  *
- * Loads kitchen ingredients from useIngredients(), allows multi-selection,
- * searching, quick manual entry, preference filtering, recipe generation via
- * recipeService (currently backed by clearly-labeled sample demo recipes
- * until the Flask Gemini endpoint is available), detailed recipe view with
- * serving scaling, and persistent Favourites.
+ * Key upgrades:
+ * - Scenario A: If NO ingredients are manually selected, automatically uses
+ *   the user's COMPLETE pantry from My Ingredients—zero error when pantry has items!
+ * - Scenario B: If SOME ingredients are selected, discovers distinct recipes using
+ *   valid 2-, 3-, 4+, and full-subset combinations (alias-aware).
+ * - Results are categorized & ranked into:
+ *     1. Ready to Cook (0 missing)
+ *     2. Almost There  (1–2 missing)
+ *     3. Explore More  (3+ missing)
+ * - Uses YumAi custom accessible Dropdown components throughout.
  */
 function RecipeGeneratorPage() {
   const location = useLocation()
@@ -64,7 +72,6 @@ function RecipeGeneratorPage() {
 
   const resultsRef = useRef(null)
 
-  // Manual ad-hoc ingredients added directly on the generator page (or passed from Leftovers)
   const [customIngredients, setCustomIngredients] = useState(() => {
     if (!preselectedFromState) return []
     const pantryKeys = new Set(
@@ -92,8 +99,8 @@ function RecipeGeneratorPage() {
   const [saveToPantry, setSaveToPantry] = useState(true)
   const [manualError, setManualError] = useState('')
 
-  // Search & selection state
   const [ingredientSearch, setIngredientSearch] = useState('')
+  // Start empty by default OR with preselected Leftover items — Scenario A auto-uses pantry!
   const [selectedNames, setSelectedNames] = useState(() => {
     if (preselectedFromState && preselectedFromState.length > 0) {
       const seen = new Set()
@@ -104,19 +111,16 @@ function RecipeGeneratorPage() {
         return true
       })
     }
-    return pantryIngredients.map((item) => item.name)
+    return []
   })
 
-  // Initialize generator preferences from saved user profile defaults
   const [preferences, setPreferences] = useState(() => ({
-    cuisine:
-      CUISINE_OPTIONS.includes(savedPreferences.cuisine)
-        ? savedPreferences.cuisine
-        : DEFAULT_RECIPE_PREFERENCES.cuisine,
-    dietary:
-      DIETARY_OPTIONS.includes(savedPreferences.dietary)
-        ? savedPreferences.dietary
-        : DEFAULT_RECIPE_PREFERENCES.dietary,
+    cuisine: CUISINE_OPTIONS.includes(savedPreferences.cuisine)
+      ? savedPreferences.cuisine
+      : DEFAULT_RECIPE_PREFERENCES.cuisine,
+    dietary: DIETARY_OPTIONS.includes(savedPreferences.dietary)
+      ? savedPreferences.dietary
+      : DEFAULT_RECIPE_PREFERENCES.dietary,
     cookingTime: savedPreferences.cookingTime || DEFAULT_RECIPE_PREFERENCES.cookingTime,
     difficulty: DEFAULT_RECIPE_PREFERENCES.difficulty,
     servings:
@@ -125,11 +129,13 @@ function RecipeGeneratorPage() {
         : DEFAULT_RECIPE_PREFERENCES.servings,
   }))
 
-  // Generation state
   const [isGenerating, setIsGenerating] = useState(false)
   const [hasGenerated, setHasGenerated] = useState(false)
   const [generatedRecipes, setGeneratedRecipes] = useState([])
   const [generationMeta, setGenerationMeta] = useState(null)
+  const [lastUsedSource, setLastUsedSource] = useState('pantry') // 'pantry' | 'selected'
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
+  const [activeBucketFilter, setActiveBucketFilter] = useState('all')
   const [validationError, setValidationError] = useState('')
   const [generationError, setGenerationError] = useState('')
   const [selectedRecipe, setSelectedRecipe] = useState(null)
@@ -143,11 +149,9 @@ function RecipeGeneratorPage() {
     return () => window.clearTimeout(timer)
   }, [toastMessage])
 
-  // Combined available ingredients (pantry + ad-hoc custom items, deduplicated)
   const availableIngredients = useMemo(() => {
     const seen = new Set()
     const merged = []
-
     for (const item of pantryIngredients) {
       const key = item.name.trim().toLowerCase()
       if (!seen.has(key)) {
@@ -155,7 +159,6 @@ function RecipeGeneratorPage() {
         merged.push({ ...item, isCustom: false })
       }
     }
-
     for (const custom of customIngredients) {
       const key = custom.name.trim().toLowerCase()
       if (!seen.has(key)) {
@@ -163,7 +166,6 @@ function RecipeGeneratorPage() {
         merged.push({ ...custom, isCustom: true })
       }
     }
-
     return merged
   }, [pantryIngredients, customIngredients])
 
@@ -172,7 +174,6 @@ function RecipeGeneratorPage() {
     [selectedNames],
   )
 
-  // Filtered list for ingredient search box
   const visibleIngredients = useMemo(() => {
     const query = ingredientSearch.trim().toLowerCase()
     if (!query) return availableIngredients
@@ -188,9 +189,7 @@ function RecipeGeneratorPage() {
     setValidationError('')
     setSelectedNames((prev) => {
       const exists = prev.some((item) => item.trim().toLowerCase() === key)
-      if (exists) {
-        return prev.filter((item) => item.trim().toLowerCase() !== key)
-      }
+      if (exists) return prev.filter((item) => item.trim().toLowerCase() !== key)
       return [...prev, name.trim()]
     })
   }
@@ -235,7 +234,9 @@ function RecipeGeneratorPage() {
           })
           savedToPantryOk = true
         } catch {
-          setManualError('Could not save to My Ingredients on the backend. Uncheck "Also save" to use temporarily.')
+          setManualError(
+            'Could not save to My Ingredients on the backend. Uncheck "Also save" to use temporarily.',
+          )
           return
         }
       } else {
@@ -253,7 +254,6 @@ function RecipeGeneratorPage() {
       }
     }
 
-    // Always select the newly added / matched ingredient
     if (!selectedSet.has(key)) {
       setSelectedNames((prev) => [...prev, trimmed])
     }
@@ -275,9 +275,15 @@ function RecipeGeneratorPage() {
   }
 
   async function handleGenerate(options = { shuffle: false }) {
-    if (selectedNames.length === 0) {
+    // Scenario A: No manual selection -> automatically use complete pantry!
+    const usingFullPantry = selectedNames.length === 0
+    const activePool = usingFullPantry
+      ? availableIngredients.map((item) => item.name)
+      : selectedNames
+
+    if (activePool.length === 0) {
       setValidationError(
-        'Please select or add at least one ingredient before generating recipes.',
+        'Your pantry is empty. Add ingredients in My Ingredients (or type one above) to discover recipes.',
       )
       setGenerationError('')
       return
@@ -287,20 +293,24 @@ function RecipeGeneratorPage() {
     setGenerationError('')
     setIsGenerating(true)
     setHasGenerated(true)
+    setLastUsedSource(usingFullPantry ? 'pantry' : 'selected')
+    setVisibleLimit(PAGE_SIZE)
+    setActiveBucketFilter('all')
 
-    // Gently bring loading state into view on smaller viewports
     window.setTimeout(() => {
       resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 80)
 
     try {
       const response = await generateRecipes({
-        ingredients: selectedNames,
-        preferences,
+        ingredients: activePool,
+        preferences: {
+          ...preferences,
+          avoidIngredients: savedPreferences.avoidIngredients || [],
+        },
         shuffle: Boolean(options.shuffle),
       })
 
-      // Guard against duplicate recipe entries defensively
       const seenIds = new Set()
       const uniqueRecipes = (response.recipes || []).filter((recipe) => {
         if (!recipe?.id || seenIds.has(recipe.id)) return false
@@ -312,16 +322,18 @@ function RecipeGeneratorPage() {
       setGenerationMeta({
         source: response.source || 'demo',
         broadened: Boolean(response.meta?.broadened),
-        exactMatchCount: response.meta?.exactMatchCount ?? uniqueRecipes.length,
-        totalCatalogSize: response.meta?.totalCatalogSize ?? uniqueRecipes.length,
-        ingredientCount: selectedNames.length,
+        readyCount: response.meta?.readyCount ?? 0,
+        almostCount: response.meta?.almostCount ?? 0,
+        exploreCount: response.meta?.exploreCount ?? 0,
+        ingredientCount: activePool.length,
       })
     } catch (error) {
       setGeneratedRecipes([])
       setGenerationMeta(null)
       setGenerationError(
-        error?.message ||
-          'We could not generate recipes right now. Please try again in a moment.',
+        error?.userMessage ||
+          error?.message ||
+          'We could not generate recipes right now. Please try again.',
       )
     } finally {
       setIsGenerating(false)
@@ -346,57 +358,83 @@ function RecipeGeneratorPage() {
     )
   }
 
-  const activeFilterSummary = useMemo(() => {
-    const parts = []
-    if (preferences.cuisine !== 'Any cuisine') parts.push(preferences.cuisine)
-    if (preferences.dietary !== 'No preference') parts.push(preferences.dietary)
-    if (preferences.cookingTime !== 'any') {
-      const match = COOKING_TIME_OPTIONS.find(
-        (opt) => opt.value === preferences.cookingTime,
-      )
-      if (match) parts.push(match.label)
-    }
-    if (preferences.difficulty !== 'Any') parts.push(`${preferences.difficulty} difficulty`)
-    parts.push(
-      `${preferences.servings} ${preferences.servings === 1 ? 'serving' : 'servings'}`,
+  // Categorized recipe buckets
+  const buckets = useMemo(() => {
+    const ready = generatedRecipes.filter((r) => r.matchBucket === 'ready')
+    const almost = generatedRecipes.filter((r) => r.matchBucket === 'almost')
+    const explore = generatedRecipes.filter((r) => r.matchBucket === 'explore')
+    return { ready, almost, explore }
+  }, [generatedRecipes])
+
+  const filteredRecipes = useMemo(() => {
+    if (activeBucketFilter === 'ready') return buckets.ready
+    if (activeBucketFilter === 'almost') return buckets.almost
+    if (activeBucketFilter === 'explore') return buckets.explore
+    return generatedRecipes
+  }, [activeBucketFilter, buckets, generatedRecipes])
+
+  const paginatedRecipes = filteredRecipes.slice(0, visibleLimit)
+  const hasMore = filteredRecipes.length > visibleLimit
+
+  function renderBucketGrid(title, subtitle, icon, list, badgeClass) {
+    if (list.length === 0) return null
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-lg font-bold text-ink sm:text-xl">
+              {icon}
+              <span>{title}</span>
+              <span className={`rounded-full border px-2.5 py-0.5 font-sans text-xs font-semibold ${badgeClass}`}>
+                {list.length}
+              </span>
+            </h3>
+            <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>
+          </div>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((recipe, index) => (
+            <RecipeCard
+              key={recipe.id}
+              recipe={recipe}
+              isSaved={isFavourite(recipe.id)}
+              onViewRecipe={handleViewRecipe}
+              onToggleFavourite={handleToggleFavourite}
+              showMatchInfo
+              index={index}
+            />
+          ))}
+        </div>
+      </div>
     )
-    return parts.join(' · ')
-  }, [preferences])
+  }
 
   return (
-    <div className="space-y-8">
-      {/* Editorial Hero Header */}
-      <section className="relative overflow-hidden rounded-3xl border border-sand bg-white p-6 shadow-[var(--shadow-card)] sm:p-8 lg:p-9">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-sage-light/85 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-32 h-56 w-56 rounded-full bg-apricot-light/75 blur-3xl"
-        />
-
-        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+    <div className="space-y-7">
+      {/* YumAi Editorial Header */}
+      <section className="rounded-3xl border border-sand bg-white p-6 shadow-[var(--shadow-card)] sm:p-8">
+        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-sage/15 bg-sage-light px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-dark">
+              <span className="inline-flex items-center gap-2 rounded-full border border-sage/20 bg-sage-light px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-sage-dark">
                 <span className="h-1.5 w-1.5 rounded-full bg-sage" />
-                AI Recipe Generator
+                YumAi Recipe Engine
               </span>
               {!apiConfigured && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-apricot/25 bg-apricot-light px-3 py-1 text-[11px] font-semibold text-apricot-dark">
                   <SparklesIcon className="h-3 w-3" />
-                  Demo Mode · Sample Recipes
+                  Demo Mode · Smart Subset Matching
                 </span>
               )}
             </div>
 
-            <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-[2.45rem] sm:leading-[1.12]">
+            <h1 className="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-[2.35rem] sm:leading-[1.12]">
               What shall we cook today?
             </h1>
-            <p className="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
-              Turn your everyday ingredients into something delicious. Pick what&apos;s
-              on hand, set your preferences, and discover tailored meal ideas.
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
+              Click <span className="font-semibold text-ink">Generate Recipes</span> anytime to
+              automatically search your full pantry, or pick a few items to explore
+              smart subset combinations.
             </p>
           </div>
 
@@ -404,9 +442,7 @@ function RecipeGeneratorPage() {
             <Link to="/ingredients">
               <Button variant="outline" size="sm">
                 <IngredientsIcon className="h-4 w-4 text-sage" />
-                <span>
-                  My Ingredients ({pantryIngredients.length})
-                </span>
+                <span>My Ingredients ({pantryIngredients.length})</span>
               </Button>
             </Link>
             <Link to="/favourites">
@@ -419,31 +455,18 @@ function RecipeGeneratorPage() {
         </div>
       </section>
 
-      {/* Subtle status toast */}
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed right-4 bottom-5 z-40 flex items-center gap-2 rounded-2xl border border-sage/25 bg-ink px-4 py-3 text-xs font-medium text-white shadow-lg sm:right-6 sm:text-sm animate-fade-up"
-        >
-          <SparklesIcon className="h-4 w-4 shrink-0 text-apricot" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Allergy safety reminder when user has listed allergies */}
+      {/* Allergy reminder */}
       {savedPreferences.allergies?.length > 0 && (
         <div
           role="note"
-          className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-danger/25 bg-danger-light/60 px-4 py-3 text-xs text-ink"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-danger/25 bg-danger-light px-4 py-3 text-xs text-ink"
         >
           <div className="flex items-start gap-2.5">
             <ShieldAlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
             <p className="leading-relaxed">
-              <span className="font-bold text-danger">Allergy reminder:</span> You
-              listed <span className="font-semibold">{savedPreferences.allergies.join(', ')}</span>.
-              Always inspect every recipe ingredient and product label—this app never
-              guarantees allergen-free safety.
+              <span className="font-bold text-danger">Allergy reminder:</span> Listed:{' '}
+              <span className="font-semibold">{savedPreferences.allergies.join(', ')}</span>.
+              Always inspect every ingredient label before cooking.
             </p>
           </div>
           <Link to="/settings" className="shrink-0 font-semibold text-danger underline">
@@ -452,20 +475,30 @@ function RecipeGeneratorPage() {
         </div>
       )}
 
+      {/* Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-4 bottom-5 z-40 flex items-center gap-2 rounded-2xl border border-sage/25 bg-ink px-4 py-3 text-xs font-medium text-cream shadow-lg sm:right-6 sm:text-sm animate-fade-up"
+        >
+          <SparklesIcon className="h-4 w-4 shrink-0 text-peach" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
       {/* Generator Studio Grid */}
-      <section
-        aria-label="Ingredient selection and recipe preferences"
-        className="grid gap-6 lg:grid-cols-12"
-      >
-        {/* LEFT: Ingredient Picker */}
+      <section className="grid gap-6 lg:grid-cols-12">
+        {/* LEFT: Ingredients Pool */}
         <div className="flex flex-col space-y-5 rounded-3xl border border-sand bg-white p-5 shadow-[var(--shadow-card)] sm:p-6 lg:col-span-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold text-ink">
-                1. Choose Your Ingredients
+                1. Pantry &amp; Ingredient Focus
               </h2>
               <p className="mt-1 text-xs text-ink-muted sm:text-sm">
-                Loaded from your kitchen inventory. Tap items to include or exclude them.
+                Leave unselected to search your entire pantry ({availableIngredients.length}{' '}
+                items), or select items to explore subset combinations.
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs">
@@ -477,60 +510,43 @@ function RecipeGeneratorPage() {
               >
                 Select all
               </button>
-              <span aria-hidden="true" className="text-sand-strong">
-                ·
-              </span>
+              <span aria-hidden="true" className="text-sand-strong">·</span>
               <button
                 type="button"
                 onClick={handleClearSelection}
                 disabled={selectedNames.length === 0}
                 className="font-semibold text-ink-muted hover:text-ink disabled:opacity-40 cursor-pointer"
               >
-                Clear
+                Use full pantry
               </button>
             </div>
           </div>
 
-          {/* Search available ingredients */}
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
             <input
               type="search"
               value={ingredientSearch}
               onChange={(event) => setIngredientSearch(event.target.value)}
-              placeholder="Search your kitchen ingredients..."
+              placeholder="Search your pantry..."
               aria-label="Search available ingredients"
-              className="w-full rounded-xl border border-sand bg-cream/60 py-2.5 pr-4 pl-10 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15"
+              className="w-full rounded-xl border border-sand bg-cream-dark/50 py-2.5 pr-4 pl-10 text-sm text-ink placeholder:text-ink-subtle focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15"
             />
           </div>
 
-          {/* Selectable ingredient chips */}
           {availableIngredients.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-sand-strong/70 bg-cream/40 px-5 py-8 text-center">
-              <p className="text-sm font-medium text-ink">
-                No ingredients in your pantry yet
-              </p>
+            <div className="rounded-2xl border border-dashed border-sand-strong bg-cream-dark/40 px-5 py-8 text-center">
+              <p className="text-sm font-medium text-ink">Your pantry is empty</p>
               <p className="mt-1 text-xs text-ink-muted">
-                Add one manually below or stock up on the{' '}
+                Add items below or head to{' '}
                 <Link to="/ingredients" className="font-semibold text-sage underline">
                   My Ingredients
-                </Link>{' '}
-                page.
-              </p>
-            </div>
-          ) : visibleIngredients.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-sand bg-cream/40 px-5 py-6 text-center">
-              <p className="text-sm text-ink-muted">
-                No pantry items match &ldquo;{ingredientSearch}&rdquo;. You can add it
-                manually below.
+                </Link>
+                .
               </p>
             </div>
           ) : (
-            <div
-              role="group"
-              aria-label="Available kitchen ingredients"
-              className="flex flex-wrap gap-2"
-            >
+            <div className="flex flex-wrap gap-2">
               {visibleIngredients.map((item) => {
                 const isSelected = selectedSet.has(item.name.trim().toLowerCase())
                 const categoryMeta = getCategoryMeta(item.category)
@@ -547,47 +563,36 @@ function RecipeGeneratorPage() {
                     onClick={() => toggleIngredient(item.name)}
                     aria-pressed={isSelected}
                     className={[
-                      'group inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-sm font-medium transition-all duration-150 cursor-pointer',
-                      'focus:outline-none focus-visible:ring-4 focus-visible:ring-sage/20',
+                      'inline-flex items-center gap-2 rounded-2xl border px-3.5 py-2 text-sm font-medium transition-all cursor-pointer',
                       isSelected
                         ? 'border-sage bg-sage text-white shadow-xs'
-                        : 'border-sand bg-white text-ink hover:border-sage/50 hover:bg-sage-light/35',
+                        : 'border-sand bg-white text-ink hover:border-sage/50 hover:bg-sage-light/40',
                     ].join(' ')}
                   >
                     <span
                       className={[
-                        'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors',
+                        'inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md border',
                         isSelected
                           ? 'border-white/40 bg-white text-sage-dark'
-                          : 'border-sand-strong bg-cream/60',
+                          : 'border-sand-strong bg-cream-dark/50',
                       ].join(' ')}
-                      aria-hidden="true"
                     >
                       {isSelected && <CheckIcon className="h-3 w-3" />}
                     </span>
-
                     <span>{item.name}</span>
-
                     {isSoon && (
                       <span
-                        title={expiryInfo.label}
                         className={[
                           'inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
-                          isSelected
-                            ? 'bg-white/20 text-white'
-                            : 'bg-amber-light text-amber',
+                          isSelected ? 'bg-white/20 text-white' : 'bg-amber-light text-amber',
                         ].join(' ')}
                       >
                         <CalendarIcon className="h-2.5 w-2.5" />
                         Soon
                       </span>
                     )}
-
                     {!isSoon && !isSelected && (
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 rounded-full ${categoryMeta.dotClass}`}
-                      />
+                      <span className={`h-1.5 w-1.5 rounded-full ${categoryMeta.dotClass}`} />
                     )}
                   </button>
                 )
@@ -595,16 +600,10 @@ function RecipeGeneratorPage() {
             </div>
           )}
 
-          {/* Add ingredient manually */}
-          <form
-            onSubmit={handleAddManualIngredient}
-            className="mt-auto space-y-2.5 border-t border-sand/70 pt-5"
-          >
-            <label
-              htmlFor="manual-ingredient-input"
-              className="block text-xs font-semibold uppercase tracking-wider text-ink-subtle"
-            >
-              Add another ingredient
+          {/* Quick add manual ingredient */}
+          <form onSubmit={handleAddManualIngredient} className="mt-auto space-y-2.5 border-t border-sand/80 pt-5">
+            <label htmlFor="manual-ingredient-input" className="block text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+              Add an ingredient
             </label>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
@@ -615,64 +614,50 @@ function RecipeGeneratorPage() {
                   setManualInput(event.target.value)
                   if (manualError) setManualError('')
                 }}
-                placeholder="e.g., Eggs, Garlic, Chicken, Pasta, Cheese..."
-                className="flex-1 rounded-xl border border-sand bg-cream/55 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15"
+                placeholder="e.g., Potato, Onion, Capsicum, Cheese, Bread..."
+                className="flex-1 rounded-xl border border-sand bg-cream-dark/45 px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15"
               />
               <Button type="submit" variant="outline" size="md">
                 <PlusIcon className="h-4 w-4 text-sage" />
                 <span>Add</span>
               </Button>
             </div>
-
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="inline-flex items-center gap-2 text-xs text-ink-muted cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={saveToPantry}
                   onChange={(event) => setSaveToPantry(event.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-sand-strong accent-sage cursor-pointer"
+                  className="h-3.5 w-3.5 accent-sage cursor-pointer"
                 />
                 <span>Also save to My Ingredients</span>
               </label>
-
               {manualError && (
-                <p role="alert" className="text-xs font-medium text-danger">
-                  {manualError}
-                </p>
+                <p role="alert" className="text-xs font-medium text-danger">{manualError}</p>
               )}
             </div>
           </form>
 
-          {/* Selected Ingredient Summary */}
-          <div className="rounded-2xl border border-sage/20 bg-sage-light/45 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-sage-dark">
-                Selected Summary ({selectedNames.length})
-              </p>
-              {selectedNames.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleClearSelection}
-                  className="text-[11px] font-semibold text-sage-dark/80 hover:text-sage-dark cursor-pointer"
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-
+          {/* Active pool summary */}
+          <div className="rounded-2xl border border-sage/25 bg-sage-light/55 p-4">
+            <p className="text-xs font-bold uppercase tracking-wider text-sage-dark">
+              {selectedNames.length > 0
+                ? `Subset Focus (${selectedNames.length} selected)`
+                : `Auto Mode: Using Entire Pantry (${availableIngredients.length} items)`}
+            </p>
             {selectedNames.length > 0 ? (
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {selectedNames.map((name) => (
                   <span
-                    key={`selected-${name.toLowerCase()}`}
+                    key={`sel-${name.toLowerCase()}`}
                     className="inline-flex items-center gap-1 rounded-full border border-sage/20 bg-white px-2.5 py-1 text-xs font-semibold text-ink shadow-xs"
                   >
                     <span>{name}</span>
                     <button
                       type="button"
                       onClick={() => toggleIngredient(name)}
-                      aria-label={`Remove ${name} from selection`}
-                      className="rounded-full p-0.5 text-ink-subtle hover:bg-cream-dark hover:text-danger cursor-pointer"
+                      aria-label={`Remove ${name}`}
+                      className="rounded-full p-0.5 text-ink-subtle hover:text-danger cursor-pointer"
                     >
                       <CloseIcon className="h-3 w-3" />
                     </button>
@@ -680,14 +665,15 @@ function RecipeGeneratorPage() {
                 ))}
               </div>
             ) : (
-              <p className="mt-2 text-xs text-ink-muted">
-                No ingredients selected yet. Pick items above to start matching recipes.
+              <p className="mt-1.5 text-xs text-ink-muted">
+                No manual selection required—YumAi will automatically inspect every item
+                in your pantry and rank Ready to Cook recipes first.
               </p>
             )}
           </div>
         </div>
 
-        {/* RIGHT: Preferences & Generate CTA */}
+        {/* RIGHT: Preferences with Custom YumAi Dropdowns */}
         <div className="flex flex-col space-y-5 rounded-3xl border border-sand bg-white p-5 shadow-[var(--shadow-card)] sm:p-6 lg:col-span-5">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -696,19 +682,18 @@ function RecipeGeneratorPage() {
                 <span>2. Preferences</span>
               </h2>
               <p className="mt-1 text-xs text-ink-muted">
-                Fine-tune style, diet, time, difficulty, and portions.
+                Cuisine, diet, cook time, difficulty, and portions.
               </p>
             </div>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="text-xs font-semibold text-ink-subtle hover:text-sage-dark cursor-pointer"
+              className="text-xs font-semibold text-ink-subtle hover:text-sage cursor-pointer"
             >
               Reset
             </button>
           </div>
 
-          {/* Cuisine pills */}
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Cuisine
@@ -726,7 +711,7 @@ function RecipeGeneratorPage() {
                       'rounded-full border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer',
                       isActive
                         ? 'border-sage bg-sage text-white font-semibold shadow-xs'
-                        : 'border-sand bg-cream/55 text-ink-muted hover:border-sand-strong hover:text-ink',
+                        : 'border-sand bg-cream-dark/50 text-ink-muted hover:border-sand-strong hover:text-ink',
                     ].join(' ')}
                   >
                     {cuisine}
@@ -736,58 +721,33 @@ function RecipeGeneratorPage() {
             </div>
           </div>
 
-          {/* Dietary preference */}
           <div>
-            <label
-              htmlFor="pref-dietary"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle"
-            >
+            <label htmlFor="pref-dietary-dd" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Dietary preference
             </label>
-            <div className="relative">
-              <select
-                id="pref-dietary"
-                value={preferences.dietary}
-                onChange={(event) => updatePreference('dietary', event.target.value)}
-                className="w-full appearance-none rounded-xl border border-sand bg-cream/55 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-              >
-                {DIETARY_OPTIONS.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-            </div>
+            <Dropdown
+              id="pref-dietary-dd"
+              value={preferences.dietary}
+              onChange={(val) => updatePreference('dietary', val)}
+              options={DIETARY_OPTIONS}
+              ariaLabel="Dietary preference"
+            />
           </div>
 
-          {/* Cooking time */}
           <div>
-            <label
-              htmlFor="pref-time"
-              className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle"
-            >
+            <label htmlFor="pref-time-dd" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-subtle">
               Cooking time
             </label>
-            <div className="relative">
-              <ClockIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-              <select
-                id="pref-time"
-                value={preferences.cookingTime}
-                onChange={(event) => updatePreference('cookingTime', event.target.value)}
-                className="w-full appearance-none rounded-xl border border-sand bg-cream/55 py-2.5 pr-9 pl-10 text-sm font-medium text-ink transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-              >
-                {COOKING_TIME_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
-            </div>
+            <Dropdown
+              id="pref-time-dd"
+              value={preferences.cookingTime}
+              onChange={(val) => updatePreference('cookingTime', val)}
+              options={COOKING_TIME_OPTIONS}
+              leadingIcon={<ClockIcon className="h-4 w-4" />}
+              ariaLabel="Cooking time"
+            />
           </div>
 
-          {/* Difficulty & Servings side by side */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
@@ -806,7 +766,7 @@ function RecipeGeneratorPage() {
                         'rounded-xl border px-2.5 py-2 text-xs font-medium transition-all cursor-pointer',
                         isActive
                           ? 'border-apricot bg-apricot text-white font-semibold shadow-xs'
-                          : 'border-sand bg-cream/55 text-ink-muted hover:border-sand-strong hover:text-ink',
+                          : 'border-sand bg-cream-dark/50 text-ink-muted hover:border-sand-strong hover:text-ink',
                       ].join(' ')}
                     >
                       {level}
@@ -820,14 +780,12 @@ function RecipeGeneratorPage() {
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
                 Servings
               </p>
-              <div className="flex h-[74px] items-center justify-between rounded-2xl border border-sand bg-cream/55 px-3">
+              <div className="flex h-[74px] items-center justify-between rounded-2xl border border-sand bg-cream-dark/50 px-3">
                 <button
                   type="button"
-                  onClick={() =>
-                    updatePreference('servings', Math.max(1, preferences.servings - 1))
-                  }
+                  onClick={() => updatePreference('servings', Math.max(1, preferences.servings - 1))}
                   aria-label="Decrease servings"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sand bg-white text-ink shadow-xs transition-colors hover:bg-cream-dark cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sand bg-white text-ink shadow-xs hover:bg-cream-dark cursor-pointer"
                 >
                   <MinusIcon className="h-4 w-4" />
                 </button>
@@ -835,17 +793,15 @@ function RecipeGeneratorPage() {
                   <span className="block font-display text-2xl font-bold leading-none text-ink">
                     {preferences.servings}
                   </span>
-                  <span className="mt-0.5 block text-[10.5px] font-medium text-ink-subtle">
+                  <span className="mt-0.5 block text-[10.5px] text-ink-subtle">
                     {preferences.servings === 1 ? 'person' : 'people'}
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    updatePreference('servings', Math.min(12, preferences.servings + 1))
-                  }
+                  onClick={() => updatePreference('servings', Math.min(12, preferences.servings + 1))}
                   aria-label="Increase servings"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sand bg-white text-ink shadow-xs transition-colors hover:bg-cream-dark cursor-pointer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sand bg-white text-ink shadow-xs hover:bg-cream-dark cursor-pointer"
                 >
                   <PlusIcon className="h-4 w-4" />
                 </button>
@@ -853,18 +809,13 @@ function RecipeGeneratorPage() {
             </div>
           </div>
 
-          {/* Validation alert */}
           {validationError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-danger-light px-4 py-3 text-xs font-medium text-danger"
-            >
+            <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-danger/25 bg-danger-light px-4 py-3 text-xs font-medium text-danger">
               <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{validationError}</span>
             </div>
           )}
 
-          {/* Primary Generate Button */}
           <div className="mt-auto space-y-2.5 pt-2">
             <Button
               variant="primary"
@@ -875,36 +826,29 @@ function RecipeGeneratorPage() {
               className="h-12 shadow-[var(--shadow-card-hover)]"
             >
               {!isGenerating && <SparklesIcon className="h-4 w-4" />}
-              <span>{isGenerating ? 'Generating Recipes...' : 'Generate Recipes'}</span>
+              <span>
+                {isGenerating
+                  ? 'Discovering Recipes...'
+                  : selectedNames.length > 0
+                    ? 'Generate Recipes'
+                    : 'Generate From My Pantry'}
+              </span>
             </Button>
-
-            <p className="text-center text-[11px] leading-relaxed text-ink-subtle">
-              {apiConfigured
-                ? 'Connected to backend AI recipe service.'
-                : 'Using curated sample recipes for frontend demonstration until backend AI is ready.'}
-            </p>
           </div>
         </div>
       </section>
 
-      {/* Results Area */}
-      <div ref={resultsRef} className="scroll-mt-24 space-y-5">
+      {/* Results Section */}
+      <div ref={resultsRef} className="scroll-mt-24 space-y-6">
         {isGenerating && <RecipeLoadingState />}
 
         {!isGenerating && generationError && (
-          <section
-            role="alert"
-            className="rounded-3xl border border-danger/25 bg-white px-6 py-10 text-center shadow-[var(--shadow-card)]"
-          >
+          <section role="alert" className="rounded-3xl border border-danger/25 bg-white px-6 py-10 text-center shadow-[var(--shadow-card)]">
             <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-light text-danger">
               <AlertCircleIcon className="h-6 w-6" />
             </span>
-            <h2 className="mt-4 text-xl font-bold text-ink">
-              Something went wrong
-            </h2>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">
-              {generationError}
-            </p>
+            <h2 className="mt-4 text-xl font-bold text-ink">Unable to generate recipes</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">{generationError}</p>
             <div className="mt-5">
               <Button variant="primary" onClick={() => handleGenerate({ shuffle: false })}>
                 <RefreshIcon className="h-4 w-4" />
@@ -915,58 +859,96 @@ function RecipeGeneratorPage() {
         )}
 
         {!isGenerating && !generationError && hasGenerated && (
-          <section aria-labelledby="recipe-results-heading" className="space-y-5">
-            {/* Results Header */}
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-sand bg-white px-5 py-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
-              <div className="min-w-0">
-                <h2
-                  id="recipe-results-heading"
-                  className="text-xl font-bold text-ink sm:text-2xl"
-                >
-                  {generatedRecipes.length}{' '}
-                  {generatedRecipes.length === 1 ? 'Recipe Idea' : 'Recipe Ideas'} Found
+          <section className="space-y-6">
+            {/* Summary + Bucket filter bar */}
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-sand bg-white px-5 py-4 shadow-[var(--shadow-card)] md:flex-row md:items-center">
+              <div>
+                <h2 className="text-xl font-bold text-ink sm:text-2xl">
+                  {generatedRecipes.length} Distinct{' '}
+                  {generatedRecipes.length === 1 ? 'Recipe' : 'Recipes'} Discovered
                 </h2>
-                <p className="mt-0.5 truncate text-xs text-ink-muted">
-                  {activeFilterSummary}
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Matched using{' '}
+                  <span className="font-semibold text-ink">
+                    {lastUsedSource === 'pantry'
+                      ? `your full pantry (${generationMeta?.ingredientCount || 0} items)`
+                      : `${generationMeta?.ingredientCount || 0} selected ingredients & subsets`}
+                  </span>
                 </p>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleGenerate({ shuffle: true })}
-                >
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'all', label: `All (${generatedRecipes.length})` },
+                  { id: 'ready', label: `Ready (${buckets.ready.length})` },
+                  { id: 'almost', label: `Almost (${buckets.almost.length})` },
+                  { id: 'explore', label: `Explore (${buckets.explore.length})` },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveBucketFilter(tab.id)
+                      setVisibleLimit(PAGE_SIZE)
+                    }}
+                    className={[
+                      'rounded-full border px-3 py-1 text-xs font-semibold transition-all cursor-pointer',
+                      activeBucketFilter === tab.id
+                        ? 'border-sage bg-sage text-white'
+                        : 'border-sand bg-cream-dark/50 text-ink-muted hover:text-ink',
+                    ].join(' ')}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+
+                <Button variant="outline" size="sm" onClick={() => handleGenerate({ shuffle: true })}>
                   <RefreshIcon className="h-3.5 w-3.5" />
-                  <span>Regenerate</span>
+                  <span>Shuffle</span>
                 </Button>
               </div>
             </div>
 
-            {/* Honest notice if broadened due to no exact match */}
             {generationMeta?.broadened && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber/25 bg-amber-light px-4 py-3 text-xs text-amber sm:text-sm">
-                <div className="flex items-start gap-2.5">
-                  <AlertCircleIcon className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>
-                    No sample recipes matched every selected filter exactly, so we&apos;re
-                    showing the closest pantry matches from our demo collection instead.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="shrink-0 font-semibold underline hover:opacity-80 cursor-pointer"
-                >
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber/25 bg-amber-light px-4 py-3 text-xs text-amber">
+                <p>
+                  No recipes matched every filter exactly, so YumAi broadened the view to show
+                  your closest pantry matches.
+                </p>
+                <button type="button" onClick={handleResetFilters} className="font-semibold underline cursor-pointer">
                   Reset filters
                 </button>
               </div>
             )}
 
-            {/* Recipe Card Grid */}
-            {generatedRecipes.length > 0 ? (
+            {/* Categorized sections when viewing All */}
+            {activeBucketFilter === 'all' ? (
+              <div className="space-y-9">
+                {renderBucketGrid(
+                  'Ready to Cook',
+                  'Every required ingredient is already available in your active pool.',
+                  <CheckCircleIcon className="h-5 w-5 text-sage" />,
+                  buckets.ready.filter((r) => paginatedRecipes.includes(r)),
+                  'border-sage/25 bg-sage-light text-sage-dark',
+                )}
+                {renderBucketGrid(
+                  'Almost There',
+                  'Only 1 or 2 additional ingredients needed.',
+                  <SparklesIcon className="h-5 w-5 text-apricot" />,
+                  buckets.almost.filter((r) => paginatedRecipes.includes(r)),
+                  'border-apricot/25 bg-apricot-light text-apricot-dark',
+                )}
+                {renderBucketGrid(
+                  'Explore More',
+                  'Uses some of your ingredients—add the missing ones to your Shopping List.',
+                  <UtensilsIcon className="h-5 w-5 text-ink-muted" />,
+                  buckets.explore.filter((r) => paginatedRecipes.includes(r)),
+                  'border-sand bg-cream-dark text-ink-muted',
+                )}
+              </div>
+            ) : paginatedRecipes.length > 0 ? (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {generatedRecipes.map((recipe, index) => (
+                {paginatedRecipes.map((recipe, index) => (
                   <RecipeCard
                     key={recipe.id}
                     recipe={recipe}
@@ -979,45 +961,45 @@ function RecipeGeneratorPage() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-3xl border border-dashed border-sand-strong/70 bg-white px-6 py-12 text-center shadow-[var(--shadow-card)]">
-                <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-sage-light text-sage-dark">
-                  <UtensilsIcon className="h-6 w-6" />
-                </span>
-                <h3 className="mt-4 text-xl font-bold text-ink">
-                  No matching recipes found
-                </h3>
-                <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">
-                  Try widening your cuisine, dietary, or cooking time preferences to see
-                  more ideas.
+              <div className="rounded-3xl border border-dashed border-sand-strong bg-white px-6 py-10 text-center">
+                <p className="text-sm font-medium text-ink-muted">
+                  No recipes in this category yet—try switching tabs or widening filters.
                 </p>
-                <div className="mt-5">
-                  <Button variant="outline" onClick={handleResetFilters}>
-                    Reset Preferences
-                  </Button>
-                </div>
+              </div>
+            )}
+
+            {/* Load more pagination */}
+            {hasMore && (
+              <div className="flex justify-center pt-2">
+                <Button
+                  variant="outline"
+                  size="md"
+                  onClick={() => setVisibleLimit((prev) => prev + PAGE_SIZE)}
+                >
+                  Load More Recipes ({filteredRecipes.length - visibleLimit} remaining)
+                </Button>
               </div>
             )}
           </section>
         )}
 
-        {/* Helpful initial empty state before first click */}
         {!isGenerating && !generationError && !hasGenerated && (
-          <section className="rounded-3xl border border-dashed border-sand-strong/70 bg-white/80 px-6 py-10 text-center sm:px-10">
-            <span className="mx-auto inline-flex h-13 w-13 items-center justify-center rounded-2xl bg-cream-dark text-sage-dark">
+          <section className="rounded-3xl border border-dashed border-sand-strong bg-white/80 px-6 py-10 text-center">
+            <span className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-sage-light text-sage-dark">
               <UtensilsIcon className="h-6 w-6" />
             </span>
-            <h2 className="mt-4 text-lg font-bold text-ink sm:text-xl">
-              Your recipe suggestions will appear here
+            <h2 className="mt-4 text-lg font-bold text-ink">
+              Ready when you are
             </h2>
             <p className="mx-auto mt-1.5 max-w-lg text-sm text-ink-muted">
-              Select your available ingredients above, pick your preferred cuisine and
-              cooking time, then click <span className="font-semibold text-ink">Generate Recipes</span> to get matched dish ideas with step-by-step instructions.
+              Hit <span className="font-semibold text-ink">Generate From My Pantry</span> above
+              to discover Ready to Cook, Almost There, and Explore More ideas ranked from your
+              actual ingredients.
             </p>
           </section>
         )}
       </div>
 
-      {/* Recipe Details Modal */}
       <RecipeDetailModal
         recipe={selectedRecipe}
         isOpen={Boolean(selectedRecipe)}

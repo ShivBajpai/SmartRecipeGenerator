@@ -5,6 +5,7 @@ import {
 } from '../utilities/leftoverConstants'
 import { getTodayIso } from '../utilities/leftoverHelpers'
 import Button from './Button'
+import Dropdown from './Dropdown'
 import ImageUploadField from './ImageUploadField'
 import Modal from './Modal'
 
@@ -142,18 +143,14 @@ function LeftoverFormBody({ initialLeftover, isEditing, onSave, onClose }) {
         <label htmlFor="leftover-category" className="mb-1.5 block text-sm font-medium text-ink">
           Category <span className="text-danger">*</span>
         </label>
-        <select
+        <Dropdown
           id="leftover-category"
           value={form.category}
-          onChange={(event) => updateField('category', event.target.value)}
-          className={`${INPUT_CLASS} ${errors.category ? ERROR_INPUT_CLASS : ''}`}
-        >
-          {LEFTOVER_CATEGORIES.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => updateField('category', val)}
+          options={LEFTOVER_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+          hasError={Boolean(errors.category)}
+          ariaLabel="Leftover category"
+        />
         {errors.category && (
           <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.category}
@@ -188,18 +185,16 @@ function LeftoverFormBody({ initialLeftover, isEditing, onSave, onClose }) {
           <label htmlFor="leftover-unit" className="mb-1.5 block text-sm font-medium text-ink">
             Unit <span className="text-danger">*</span>
           </label>
-          <select
+          <Dropdown
             id="leftover-unit"
             value={form.unit}
-            onChange={(event) => updateField('unit', event.target.value)}
-            className={`${INPUT_CLASS} ${errors.unit ? ERROR_INPUT_CLASS : ''}`}
-          >
-            {LEFTOVER_UNITS.map((unit) => (
-              <option key={unit.value} value={unit.value}>
-                {unit.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => updateField('unit', val)}
+            options={LEFTOVER_UNITS}
+            searchable
+            searchPlaceholder="Search unit..."
+            hasError={Boolean(errors.unit)}
+            ariaLabel="Leftover unit"
+          />
           {errors.unit && (
             <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
               {errors.unit}

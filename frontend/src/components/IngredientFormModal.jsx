@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { INGREDIENT_CATEGORIES, INGREDIENT_UNITS } from '../utilities/ingredientConstants'
 import Button from './Button'
+import Dropdown from './Dropdown'
 import ImageUploadField from './ImageUploadField'
 import Modal from './Modal'
 
@@ -126,18 +127,14 @@ function IngredientFormBody({ initialIngredient, isEditing, onSave, onClose }) {
         >
           Category <span className="text-danger">*</span>
         </label>
-        <select
+        <Dropdown
           id="ingredient-category"
           value={form.category}
-          onChange={(event) => updateField('category', event.target.value)}
-          className={`${INPUT_CLASS} ${errors.category ? ERROR_INPUT_CLASS : ''}`}
-        >
-          {INGREDIENT_CATEGORIES.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.label}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => updateField('category', val)}
+          options={INGREDIENT_CATEGORIES.map((c) => ({ value: c.id, label: c.label }))}
+          hasError={Boolean(errors.category)}
+          ariaLabel="Ingredient category"
+        />
         {errors.category && (
           <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
             {errors.category}
@@ -178,18 +175,16 @@ function IngredientFormBody({ initialIngredient, isEditing, onSave, onClose }) {
           >
             Unit <span className="text-danger">*</span>
           </label>
-          <select
+          <Dropdown
             id="ingredient-unit"
             value={form.unit}
-            onChange={(event) => updateField('unit', event.target.value)}
-            className={`${INPUT_CLASS} ${errors.unit ? ERROR_INPUT_CLASS : ''}`}
-          >
-            {INGREDIENT_UNITS.map((unit) => (
-              <option key={unit.value} value={unit.value}>
-                {unit.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => updateField('unit', val)}
+            options={INGREDIENT_UNITS}
+            searchable
+            searchPlaceholder="Search unit..."
+            hasError={Boolean(errors.unit)}
+            ariaLabel="Ingredient unit"
+          />
           {errors.unit && (
             <p role="alert" className="mt-1.5 text-xs font-medium text-danger">
               {errors.unit}

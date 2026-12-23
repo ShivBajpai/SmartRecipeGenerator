@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
 import ConfirmDialog from '../components/ConfirmDialog'
+import Dropdown from '../components/Dropdown'
 import {
   AlertCircleIcon,
   ArrowRightIcon,
   CalendarIcon,
   CheckCircleIcon,
   ChefHatIcon,
-  ChevronDownIcon,
   LeftoversIcon,
   PlusIcon,
   SearchIcon,
@@ -430,37 +430,25 @@ function LeftoverManagerPage() {
           </div>
 
           {/* Status dropdown */}
-          <div className="relative shrink-0 md:w-48">
-            <select
+          <div className="shrink-0 md:w-48">
+            <Dropdown
+              id="leftover-status-dd"
               value={selectedStatus}
-              onChange={(event) => setSelectedStatus(event.target.value)}
-              aria-label="Filter leftovers by status"
-              className="w-full appearance-none rounded-xl border border-sand bg-cream/60 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-            >
-              {LEFTOVER_STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+              onChange={setSelectedStatus}
+              options={LEFTOVER_STATUS_OPTIONS}
+              ariaLabel="Filter leftovers by status"
+            />
           </div>
 
           {/* Sort dropdown */}
-          <div className="relative shrink-0 md:w-52">
-            <select
+          <div className="shrink-0 md:w-56">
+            <Dropdown
+              id="leftover-sort-dd"
               value={sortBy}
-              onChange={(event) => setSortBy(event.target.value)}
-              aria-label="Sort leftovers"
-              className="w-full appearance-none rounded-xl border border-sand bg-cream/60 py-2.5 pr-9 pl-3.5 text-sm font-medium text-ink transition-colors focus:border-sage focus:bg-white focus:outline-none focus:ring-4 focus:ring-sage/15 cursor-pointer"
-            >
-              {LEFTOVER_SORT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+              onChange={setSortBy}
+              options={LEFTOVER_SORT_OPTIONS}
+              ariaLabel="Sort leftovers"
+            />
           </div>
         </div>
 
