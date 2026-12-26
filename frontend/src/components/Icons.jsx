@@ -35,34 +35,34 @@ export function BrandMark({ className = 'h-9 w-9 shrink-0' }) {
       className={className}
       aria-hidden="true"
     >
-      <rect width="64" height="64" rx="18" fill="#315C45" />
+      <rect width="64" height="64" rx="18" fill="#172F50" />
       <path
         d="M17 36c0 8.5 6.8 14 15 14s15-5.5 15-14H17Z"
-        fill="#F8F7F2"
+        fill="#FFFFFF"
       />
       <path
         d="M32 31c0-8.2 5.4-14.5 13-14.5 0 8.2-5.4 14.5-13 14.5Z"
-        fill="#E9AD91"
+        fill="#DCEAF5"
       />
       <path
         d="M32 31c0-6.2-4.2-11-10.5-11 0 6.2 4.2 11 10.5 11Z"
-        fill="#A5C9A8"
+        fill="#A9C5DF"
       />
-      <circle cx="32" cy="14" r="2.2" fill="#F8F7F2" opacity="0.9" />
+      <circle cx="32" cy="14" r="2.2" fill="#FFFFFF" opacity="0.95" />
     </svg>
   )
 }
 
 /**
- * Clean YumAi wordmark pairing the emblem with crisp serif typography.
+ * Clean YumAi wordmark pairing the Navy & Powder Blue emblem with Playfair Display.
  */
 export function YumAiWordmark({ compact = false, className = '' }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <BrandMark className={compact ? 'h-8 w-8 shrink-0' : 'h-9 w-9 shrink-0'} />
       {!compact && (
-        <span className="font-display text-[1.35rem] font-bold tracking-tight leading-none text-ink">
-          Yum<span className="text-sage">Ai</span>
+        <span className="font-display text-[1.4rem] font-bold tracking-tight leading-none text-ink">
+          Yum<span className="text-apricot">Ai</span>
         </span>
       )}
     </span>
