@@ -154,14 +154,14 @@ function Dropdown({
         onClick={() => (isOpen ? closeMenu() : openMenu())}
         onKeyDown={handleKeyDown}
         className={[
-          'flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-all duration-150 cursor-pointer',
+          'flex w-full items-center justify-between gap-2.5 rounded-2xl border px-4 py-2.5 text-left text-sm font-medium transition-all duration-150 cursor-pointer',
           'bg-[var(--color-surface)] text-ink',
-          'focus:outline-none focus:ring-4 focus:ring-sage/20',
+          'focus:outline-none focus:ring-4 focus:ring-sage/15',
           'disabled:cursor-not-allowed disabled:opacity-55',
           hasError
             ? 'border-danger/70 focus:border-danger focus:ring-danger/15'
             : isOpen
-              ? 'border-sage ring-4 ring-sage/15'
+              ? 'border-sand-strong ring-4 ring-sage-light'
               : 'border-sand hover:border-sand-strong',
           buttonClassName,
         ].join(' ')}

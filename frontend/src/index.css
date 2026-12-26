@@ -1,84 +1,104 @@
 @import "tailwindcss";
 
 @theme {
-  /* YumAi Light Mode Palette — Editorial, warm, Pinterest-inspired food-tech */
-  --color-cream: #f8f7f2;
-  --color-cream-dark: #f0f1e9;
-  --color-sand: #e1e5dc;
-  --color-sand-strong: #c9d1c2;
+  /* =====================================================================
+   * YumAi Official Visual Identity: POWDER BLUE × WHITE × NAVY
+   * Light Mode Palette
+   * ===================================================================== */
+  --color-white: #ffffff;
+  --color-cream: #ffffff;          /* Main background: pure crisp white */
+  --color-cream-dark: #f3f7fb;     /* Secondary background: airy ice blue */
+  --color-sand: #d9e5ef;           /* Primary border: delicate blue-grey */
+  --color-sand-strong: #a9c5df;    /* Stronger border & blue accent */
 
-  --color-sage: #315c45;
-  --color-sage-dark: #254835;
-  --color-sage-light: #e8efe9;
-  --color-sage-soft: #d5e2d8;
-  --color-sage-muted: #4a6950; /* WCAG AA text companion to #66856C */
+  --color-navy: #172f50;           /* Primary Navy */
+  --color-navy-deep: #10243d;      /* Deep Navy */
+  --color-powder: #dceaf5;         /* Powder Blue */
+  --color-soft-blue: #edf4fa;      /* Soft Blue surface */
+  --color-blue-accent: #a9c5df;    /* Blue Accent */
 
-  --color-apricot: #c65d33; /* WCAG AA-safe terracotta text/button accent */
-  --color-apricot-dark: #9e4724;
-  --color-apricot-light: #f9ebe3;
-  --color-peach: #e9ad91; /* Soft editorial accent */
+  /* Remap semantic tokens so every module inherits Powder Blue × White × Navy */
+  --color-sage: #172f50;           /* Primary Navy CTA / active accent */
+  --color-sage-dark: #10243d;      /* Deep Navy hover / emphasis */
+  --color-sage-light: #dceaf5;     /* Powder Blue tint surface */
+  --color-sage-soft: #edf4fa;      /* Soft Blue subtle surface */
+  --color-sage-muted: #52677f;     /* Secondary slate-blue text */
 
-  --color-danger: #a93b32;
-  --color-danger-dark: #882c25;
-  --color-danger-light: #faecea;
+  --color-apricot: #2d5582;        /* Editorial Steel Blue secondary accent */
+  --color-apricot-dark: #1e3d61;   /* Deep Steel Blue hover */
+  --color-apricot-light: #edf4fa;  /* Soft Blue pill background */
+  --color-peach: #a9c5df;          /* Powder Blue highlight accent */
 
-  --color-amber: #8f5810;
-  --color-amber-light: #fbf2e1;
+  /* Functional status tokens (calibrated for crisp WCAG AA contrast) */
+  --color-danger: #b43832;
+  --color-danger-dark: #8e2823;
+  --color-danger-light: #fdf0ef;
 
-  --color-ink: #202b25;
-  --color-ink-muted: #56625a; /* Refined from #68746C for >= 6.0:1 AA contrast */
-  --color-ink-subtle: #647068; /* >= 4.8:1 AA contrast on #FFFFFF & #F8F7F2 */
+  --color-amber: #8a560e;
+  --color-amber-light: #fdf5e4;
+
+  --color-ink: #172f50;            /* Main text: Primary Navy */
+  --color-ink-muted: #52677f;      /* Secondary text: slate navy (>= 5.8:1) */
+  --color-ink-subtle: #5a6f87;     /* Subtle text (>= 5.0:1 on white) */
 
   --color-surface: #ffffff;
   --color-surface-elevated: #ffffff;
 
-  /* Typography */
+  /* Editorial Magazine Typography */
   --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-display: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
 
-  /* Refined soft shadows */
-  --shadow-card: 0 1px 2px rgba(32, 43, 37, 0.04), 0 4px 16px rgba(32, 43, 37, 0.035);
-  --shadow-card-hover: 0 4px 10px rgba(32, 43, 37, 0.06), 0 14px 32px rgba(32, 43, 37, 0.07);
-  --shadow-modal: 0 24px 64px rgba(21, 27, 24, 0.18), 0 4px 14px rgba(21, 27, 24, 0.08);
-  --shadow-popover: 0 12px 32px rgba(21, 27, 24, 0.12), 0 2px 6px rgba(21, 27, 24, 0.06);
+  /* Refined airy shadows */
+  --shadow-card: 0 1px 2px rgba(16, 36, 61, 0.04), 0 6px 20px rgba(16, 36, 61, 0.045);
+  --shadow-card-hover: 0 4px 12px rgba(16, 36, 61, 0.07), 0 18px 36px rgba(16, 36, 61, 0.09);
+  --shadow-modal: 0 24px 64px rgba(11, 23, 38, 0.22), 0 4px 14px rgba(11, 23, 38, 0.1);
+  --shadow-popover: 0 14px 36px rgba(11, 23, 38, 0.14), 0 2px 6px rgba(11, 23, 38, 0.06);
 }
 
-/* YumAi Dark Mode Palette — Refined Forest Charcoal (WCAG AA+ verified) */
+/* =====================================================================
+ * YumAi Dark Mode Palette: MIDNIGHT NAVY × POWDER BLUE
+ * ===================================================================== */
 html[data-theme="dark"] {
-  --color-cream: #151b18;
-  --color-cream-dark: #29352d;
-  --color-sand: #3b493f;
-  --color-sand-strong: #4f6154;
+  --color-cream: #0b1726;          /* Main background: Deep Midnight Navy */
+  --color-cream-dark: #1b3049;     /* Secondary surface */
+  --color-sand: #344b63;           /* Borders */
+  --color-sand-strong: #4d6a88;    /* Hover border */
 
-  --color-sage: #a5c9a8;
-  --color-sage-dark: #c0dfc2;
-  --color-sage-light: #26362b;
-  --color-sage-soft: #314537;
-  --color-sage-muted: #83a98a;
+  --color-navy: #afcbe2;
+  --color-navy-deep: #d0e2f1;
+  --color-powder: #1b3049;
+  --color-soft-blue: #162a42;
+  --color-blue-accent: #8fafce;
 
-  --color-apricot: #f0b69a;
-  --color-apricot-dark: #f6cdb9;
-  --color-apricot-light: #352720;
-  --color-peach: #f0b69a;
+  --color-sage: #afcbe2;           /* Powder Blue Accent */
+  --color-sage-dark: #d2e3f2;      /* Light Powder Blue emphasis */
+  --color-sage-light: #1b3049;     /* Elevated Powder-tinted Navy */
+  --color-sage-soft: #162a42;      /* Soft Navy surface */
+  --color-sage-muted: #8fafce;     /* Secondary blue */
 
-  --color-danger: #f08a80;
-  --color-danger-dark: #f7aba3;
-  --color-danger-light: #3a2321;
+  --color-apricot: #8fafce;        /* Secondary Blue accent */
+  --color-apricot-dark: #afcbe2;
+  --color-apricot-light: #182c44;
+  --color-peach: #afcbe2;
 
-  --color-amber: #efc16e;
-  --color-amber-light: #342b1c;
+  --color-danger: #f29188;
+  --color-danger-dark: #f7b3ac;
+  --color-danger-light: #351f24;
 
-  --color-ink: #f2f5f0;
-  --color-ink-muted: #b6c1b8;
-  --color-ink-subtle: #99a69b; /* >= 5.1:1 AA contrast on #202923 */
+  --color-amber: #f0c674;
+  --color-amber-light: #2e291d;
 
-  --color-surface: #202923;
-  --color-surface-elevated: #26312a;
+  --color-ink: #f4f8fc;            /* Primary text */
+  --color-ink-muted: #c1d0df;      /* Secondary text */
+  --color-ink-subtle: #9cb3c9;     /* Subtle text (>= 6.2:1 on #12243A) */
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 6px 20px rgba(0, 0, 0, 0.24);
-  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.34), 0 16px 34px rgba(0, 0, 0, 0.3);
-  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.6), 0 4px 14px rgba(0, 0, 0, 0.36);
-  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --color-surface: #12243a;        /* Card / Panel surface */
+  --color-surface-elevated: #182e48;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.38), 0 18px 38px rgba(0, 0, 0, 0.34);
+  --shadow-modal: 0 24px 64px rgba(0, 0, 0, 0.65), 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow-popover: 0 16px 40px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.32);
   color-scheme: dark;
 }
 
@@ -90,7 +110,7 @@ html[data-theme="dark"] {
     overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 0.18s ease, color 0.18s ease;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   body {
@@ -105,7 +125,7 @@ html[data-theme="dark"] {
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.018em;
+    letter-spacing: -0.02em;
   }
 
   button,
@@ -117,7 +137,7 @@ html[data-theme="dark"] {
   }
 }
 
-/* Dark-mode surface overrides so existing utility classes adapt seamlessly */
+/* Dark-mode surface overrides */
 html[data-theme="dark"] .bg-white,
 html[data-theme="dark"] .bg-white\/80,
 html[data-theme="dark"] .bg-white\/85,
@@ -128,30 +148,25 @@ html[data-theme="dark"] .bg-white\/95 {
   background-color: var(--color-surface) !important;
 }
 
-/* Ensure primary buttons in dark mode use crisp dark ink on light sage (#A5C9A8) */
-html[data-theme="dark"] .bg-sage.text-white {
-  color: #151b18 !important;
-}
-
-/* Ensure terracotta/peach CTA buttons in dark mode also maintain strong contrast */
+/* Keep solid primary / secondary buttons crisp dark-navy text on powder-blue in dark mode */
+html[data-theme="dark"] .bg-sage.text-white,
 html[data-theme="dark"] .bg-apricot.text-white {
-  color: #151b18 !important;
+  color: #0b1726 !important;
 }
 
-/* Keep form controls high-contrast in dark mode */
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
 html[data-theme="dark"] textarea {
-  background-color: #1a221d;
-  color: #f2f5f0;
-  border-color: #3b493f;
+  background-color: #0e1e31;
+  color: #f4f8fc;
+  border-color: #344b63;
 }
 
 html[data-theme="dark"] input::placeholder,
 html[data-theme="dark"] textarea::placeholder {
-  color: #8f9d92;
+  color: #9cb3c9;
 }
 
-/* Ensure custom-styled selects never display duplicate native chevrons */
+/* Prevent duplicate native chevrons if any select uses appearance-none */
 select.appearance-none {
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -163,7 +178,7 @@ select.appearance-none::-ms-expand {
   display: none;
 }
 
-/* Subtle custom scrollbars */
+/* Subtle powder-blue scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -174,19 +189,19 @@ select.appearance-none::-ms-expand {
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(102, 133, 108, 0.28);
+  background-color: rgba(169, 197, 223, 0.55);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(102, 133, 108, 0.45);
+  background-color: rgba(82, 103, 127, 0.6);
 }
 
-/* Subtle editorial motion */
+/* Editorial motion */
 @keyframes srg-fade-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -218,7 +233,7 @@ select.appearance-none::-ms-expand {
 @keyframes srg-dropdown-in {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: translateY(-4px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -226,15 +241,25 @@ select.appearance-none::-ms-expand {
   }
 }
 
+@keyframes yumai-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
 .animate-fade-up {
-  animation: srg-fade-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: srg-fade-up 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-shimmer {
   background: linear-gradient(
     90deg,
     var(--color-cream-dark) 25%,
-    var(--color-cream) 50%,
+    var(--color-soft-blue) 50%,
     var(--color-cream-dark) 75%
   );
   background-size: 200% 100%;
@@ -249,6 +274,10 @@ select.appearance-none::-ms-expand {
   animation: srg-dropdown-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.animate-float-slow {
+  animation: yumai-float 5.5s ease-in-out infinite;
+}
+
 /* Clean print layout for Shopping List */
 @media print {
   aside,
@@ -261,7 +290,7 @@ select.appearance-none::-ms-expand {
   html,
   body {
     background: #ffffff !important;
-    color: #202b25 !important;
+    color: #172f50 !important;
   }
 
   main {
@@ -272,7 +301,7 @@ select.appearance-none::-ms-expand {
 
   .print-card {
     box-shadow: none !important;
-    border: 1px solid #e1e5dc !important;
+    border: 1px solid #d9e5ef !important;
     break-inside: avoid;
   }
 }
