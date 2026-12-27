@@ -10,11 +10,13 @@ import {
   IngredientsIcon,
   NavIcon,
   PlusIcon,
+  ScanIcon,
   SearchIcon,
   SparklesIcon,
 } from '../components/Icons'
 import IngredientCard from '../components/IngredientCard'
 import IngredientFormModal from '../components/IngredientFormModal'
+import IngredientScannerModal from '../components/IngredientScannerModal'
 import { useIngredients } from '../hooks/useIngredients'
 import {
   INGREDIENT_CATEGORIES,
@@ -35,6 +37,7 @@ function SmartIngredientInputPage() {
     dataSource,
     refreshIngredients,
     addIngredient,
+    addMultipleIngredients,
     updateIngredient,
     deleteIngredient,
     categoryCounts,
@@ -47,6 +50,7 @@ function SmartIngredientInputPage() {
   const [sortBy, setSortBy] = useState('name-asc')
 
   const [isFormOpen, setIsFormOpen] = useState(false)
+  const [isScannerOpen, setIsScannerOpen] = useState(false)
   const [editingIngredient, setEditingIngredient] = useState(null)
   const [deletingIngredient, setDeletingIngredient] = useState(null)
   const [feedback, setFeedback] = useState('')
@@ -100,6 +104,15 @@ function SmartIngredientInputPage() {
     }
   }
 
+  async function handleConfirmScannedIngredients(items) {
+    const added = await addMultipleIngredients(items)
+    if (added.length > 0) {
+      setFeedback(
+        `Added ${added.length} scanned ${added.length === 1 ? 'ingredient' : 'ingredients'} to your pantry.`,
+      )
+    }
+  }
+
   async function handleConfirmDelete() {
     if (!deletingIngredient) return
     const removedName = deletingIngredient.name
@@ -132,12 +145,20 @@ function SmartIngredientInputPage() {
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          <Link to="/recipes" className="hidden sm:inline-flex">
+          <Link to="/recipes" className="hidden md:inline-flex">
             <Button variant="outline" size="md">
               <SparklesIcon className="h-4 w-4 text-apricot" />
               <span>Find Recipes</span>
             </Button>
           </Link>
+          <Button
+            variant="soft"
+            size="md"
+            onClick={() => setIsScannerOpen(true)}
+          >
+            <ScanIcon className="h-4 w-4" />
+            <span>Scan Ingredients with AI</span>
+          </Button>
           <Button variant="primary" size="md" onClick={handleOpenAdd}>
             <PlusIcon className="h-4 w-4" />
             <span>Add Ingredient</span>
@@ -399,6 +420,10 @@ function SmartIngredientInputPage() {
                 Clear Filters
               </Button>
             )}
+            <Button variant="soft" onClick={() => setIsScannerOpen(true)}>
+              <ScanIcon className="h-4 w-4" />
+              <span>Scan Ingredients with AI</span>
+            </Button>
             <Button variant="primary" onClick={handleOpenAdd}>
               <PlusIcon className="h-4 w-4" />
               <span>Add Ingredient</span>
@@ -424,6 +449,19 @@ function SmartIngredientInputPage() {
         }}
         onSave={handleSaveIngredient}
         initialIngredient={editingIngredient}
+        existingIngredients={ingredients}
+      />
+
+      {/* AI Ingredient Scanner Modal */}
+      <IngredientScannerModal
+        isOpen={isScannerOpen}
+        onClose={() => setIsScannerOpen(false)}
+        existingIngredients={ingredients}
+        onConfirmAdd={handleConfirmScannedIngredients}
+        onAddManually={() => {
+          setIsScannerOpen(false)
+          handleOpenAdd()
+        }}
       />
 
       {/* Delete Confirmation Dialog */}

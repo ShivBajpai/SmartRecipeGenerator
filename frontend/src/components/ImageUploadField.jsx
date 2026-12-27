@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ALLOWED_IMAGE_LABEL, MAX_IMAGE_SIZE_BYTES } from '../utilities/ingredientConstants'
-import { readFileAsDataUrl, validateImageFile } from '../utilities/ingredientHelpers'
+import { compressImageToThumbnail, validateImageFile } from '../utilities/ingredientHelpers'
 import Button from './Button'
 import { ImageIcon, TrashIcon, UploadIcon } from './Icons'
 
@@ -32,7 +32,7 @@ function ImageUploadField({
     setError('')
     setIsReading(true)
     try {
-      const dataUrl = await readFileAsDataUrl(file)
+      const dataUrl = await compressImageToThumbnail(file, 480, 0.78)
       onChange({ imageDataUrl: dataUrl, imageName: file.name })
     } catch {
       setError('Could not load image preview. Please try another file.')
@@ -76,7 +76,7 @@ function ImageUploadField({
           <span className="font-normal text-ink-subtle">(optional)</span>
         </label>
         <span className="text-[11px] font-medium text-ink-subtle">
-          Preview only · No AI scan yet
+          Auto-compressed preview
         </span>
       </div>
 
