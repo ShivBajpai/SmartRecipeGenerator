@@ -8,71 +8,72 @@
 export const INGREDIENT_STORAGE_KEY = 'srg_kitchen_ingredients_v1'
 
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
-export const ALLOWED_IMAGE_LABEL = 'JPG, PNG, or WebP'
-export const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024 // 2 MB
+export const ALLOWED_IMAGE_LABEL = 'JPG, JPEG, PNG, or WebP'
+export const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024 // 5 MB (matches backend MAX_IMAGE_SIZE_MB)
+export const MAX_LOCAL_DATA_URL_BYTES = 280 * 1024 // Keep localStorage lean (~280 KB thumbnail ceiling)
 
 export const INGREDIENT_CATEGORIES = [
   {
     id: 'Vegetables',
     label: 'Vegetables',
     icon: 'ingredients',
-    badgeClass: 'bg-sage-light text-sage-dark border-sage/15',
-    surfaceClass: 'bg-[#eef4ee] text-sage-dark',
-    dotClass: 'bg-sage',
+    badgeClass: 'bg-sage-light text-ink border-sand-strong/40',
+    surfaceClass: 'bg-soft-blue text-ink',
+    dotClass: 'bg-navy',
   },
   {
     id: 'Fruits',
     label: 'Fruits',
     icon: 'fruit',
-    badgeClass: 'bg-apricot-light text-apricot-dark border-apricot/15',
-    surfaceClass: 'bg-[#fcf2eb] text-apricot-dark',
+    badgeClass: 'bg-apricot-light text-ink border-sand-strong/40',
+    surfaceClass: 'bg-soft-blue text-ink',
     dotClass: 'bg-apricot',
   },
   {
     id: 'Dairy',
     label: 'Dairy',
     icon: 'dairy',
-    badgeClass: 'bg-[#f1f4f6] text-[#3d5463] border-[#3d5463]/15',
-    surfaceClass: 'bg-[#f1f4f6] text-[#3d5463]',
-    dotClass: 'bg-[#4f6d80]',
+    badgeClass: 'bg-cream-dark text-ink border-sand',
+    surfaceClass: 'bg-cream-dark text-ink',
+    dotClass: 'bg-ink-muted',
   },
   {
     id: 'Grains',
     label: 'Grains',
     icon: 'grain',
-    badgeClass: 'bg-amber-light text-amber border-amber/15',
-    surfaceClass: 'bg-[#faf4e8] text-amber',
+    badgeClass: 'bg-amber-light text-amber border-amber/25',
+    surfaceClass: 'bg-amber-light/70 text-amber',
     dotClass: 'bg-amber',
   },
   {
     id: 'Spices',
     label: 'Spices',
     icon: 'spice',
-    badgeClass: 'bg-[#faefea] text-[#9e4727] border-[#9e4727]/15',
-    surfaceClass: 'bg-[#f9eee9] text-[#9e4727]',
-    dotClass: 'bg-[#b35431]',
+    badgeClass: 'bg-sage-soft text-ink border-sand-strong/40',
+    surfaceClass: 'bg-sage-soft text-ink',
+    dotClass: 'bg-blue-accent',
   },
   {
     id: 'Meat & Seafood',
     label: 'Meat & Seafood',
     icon: 'meat',
-    badgeClass: 'bg-[#f9eeee] text-[#8f4242] border-[#8f4242]/15',
-    surfaceClass: 'bg-[#f7eded] text-[#8f4242]',
-    dotClass: 'bg-[#a44c4c]',
+    badgeClass: 'bg-danger-light text-danger border-danger/25',
+    surfaceClass: 'bg-danger-light/70 text-danger',
+    dotClass: 'bg-danger',
   },
   {
     id: 'Bakery',
     label: 'Bakery',
     icon: 'bakery',
-    badgeClass: 'bg-[#f8f1e7] text-[#7c5328] border-[#7c5328]/15',
-    surfaceClass: 'bg-[#f7f0e6] text-[#7c5328]',
-    dotClass: 'bg-[#8d5e2f]',
+    badgeClass: 'bg-cream-dark text-ink border-sand-strong/40',
+    surfaceClass: 'bg-cream-dark text-ink',
+    dotClass: 'bg-apricot',
   },
   {
     id: 'Others',
     label: 'Others',
     icon: 'pantry',
-    badgeClass: 'bg-cream-dark text-ink-muted border-sand-strong/50',
+    badgeClass: 'bg-cream-dark text-ink-muted border-sand',
     surfaceClass: 'bg-cream-dark text-ink-muted',
     dotClass: 'bg-ink-subtle',
   },

@@ -11,6 +11,7 @@ import {
   createInitialSampleIngredients,
   INGREDIENT_CATEGORIES,
   INGREDIENT_STORAGE_KEY,
+  MAX_LOCAL_DATA_URL_BYTES,
 } from '../utilities/ingredientConstants'
 import { countSoonExpiring, generateIngredientId } from '../utilities/ingredientHelpers'
 
@@ -48,8 +49,24 @@ export function useIngredients() {
 
   const persist = useCallback((nextList) => {
     try {
-      window.localStorage.setItem(INGREDIENT_STORAGE_KEY, JSON.stringify(nextList))
-      setStorageError('')
+      let strippedLargeImage = false
+      // Avoid stuffing large base64 images directly into localStorage
+      const safeForStorage = nextList.map((item) => {
+        if (
+          typeof item.imageDataUrl === 'string' &&
+          item.imageDataUrl.length > MAX_LOCAL_DATA_URL_BYTES
+        ) {
+          strippedLargeImage = true
+          return { ...item, imageDataUrl: null, imageSource: item.imageUrl ? 'auto' : 'none' }
+        }
+        return item
+      })
+      window.localStorage.setItem(INGREDIENT_STORAGE_KEY, JSON.stringify(safeForStorage))
+      setStorageError(
+        strippedLargeImage
+          ? 'Large uploaded photos are kept for this session only to avoid filling browser storage. Auto-matched URLs and smaller thumbnails persist across refreshes.'
+          : '',
+      )
     } catch {
       setStorageError(
         'Browser storage is full. Changes are kept for this session; try removing large images.',
@@ -140,8 +157,12 @@ export function useIngredients() {
         quantity: Number(formValues.quantity),
         unit: formValues.unit,
         expiryDate: formValues.expiryDate || '',
+        imageUrl: formValues.imageUrl || null,
         imageDataUrl: formValues.imageDataUrl || null,
         imageName: formValues.imageName || null,
+        imageSource:
+          formValues.imageSource ||
+          (formValues.imageDataUrl ? 'upload' : formValues.imageUrl ? 'auto' : 'none'),
         createdAt: now,
         updatedAt: now,
       }
@@ -156,16 +177,96 @@ export function useIngredients() {
     [apiEnabled, persist],
   )
 
+  const addMultipleIngredients = useCallback(
+    async (items) => {
+      const cleanItems = Array.isArray(items) ? items : []
+      if (cleanItems.length === 0) return []
+
+      if (apiEnabled) {
+        setApiError('')
+        const createdList = []
+        const failures = []
+        for (const formValues of cleanItems) {
+          try {
+            const created = await createIngredientApi(formValues)
+            // Keep locally matched preview URL for the active session since backend
+            // doesn't persist image_url yet (see final report).
+            createdList.push({
+              ...created,
+              imageUrl: created.imageUrl || formValues.imageUrl || null,
+              imageSource:
+                created.imageSource !== 'none'
+                  ? created.imageSource
+                  : formValues.imageSource || (formValues.imageUrl ? 'auto' : 'none'),
+            })
+          } catch (error) {
+            failures.push({
+              name: formValues.name,
+              message: extractApiErrorMessage(error, 'Failed to save item.'),
+            })
+          }
+        }
+        if (createdList.length > 0) {
+          setIngredients((prev) => [...createdList, ...prev])
+        }
+        if (failures.length > 0) {
+          const msg = `Saved ${createdList.length} item(s). ${failures.length} could not be saved: ${failures.map((f) => f.name).join(', ')}.`
+          setApiError(msg)
+        }
+        return createdList
+      }
+
+      const now = new Date().toISOString()
+      const newRecords = cleanItems.map((formValues) => ({
+        id: generateIngredientId(),
+        name: formValues.name.trim(),
+        category: formValues.category,
+        quantity: Number(formValues.quantity) || 1,
+        unit: formValues.unit || 'pieces',
+        expiryDate: formValues.expiryDate || '',
+        imageUrl: formValues.imageUrl || null,
+        imageDataUrl: formValues.imageDataUrl || null,
+        imageName: formValues.imageName || null,
+        imageSource:
+          formValues.imageSource ||
+          (formValues.imageDataUrl ? 'upload' : formValues.imageUrl ? 'auto' : 'none'),
+        createdAt: now,
+        updatedAt: now,
+      }))
+
+      setIngredients((prev) => {
+        const next = [...newRecords, ...prev]
+        persist(next)
+        return next
+      })
+      return newRecords
+    },
+    [apiEnabled, persist],
+  )
+
   const updateIngredient = useCallback(
     async (id, formValues) => {
       if (apiEnabled) {
         setApiError('')
         try {
           const updated = await updateIngredientApi(id, formValues)
+          const merged = {
+            ...updated,
+            imageUrl: updated.imageUrl || formValues.imageUrl || null,
+            imageDataUrl: formValues.imageDataUrl ?? updated.imageDataUrl ?? null,
+            imageName: formValues.imageName ?? updated.imageName ?? null,
+            imageSource:
+              formValues.imageSource ||
+              (formValues.imageDataUrl
+                ? 'upload'
+                : formValues.imageUrl
+                  ? 'auto'
+                  : 'none'),
+          }
           setIngredients((prev) =>
-            prev.map((item) => (item.id === id ? updated : item)),
+            prev.map((item) => (item.id === id ? merged : item)),
           )
-          return updated
+          return merged
         } catch (error) {
           const msg = extractApiErrorMessage(error, 'Failed to update ingredient.')
           setApiError(msg)
@@ -186,8 +287,12 @@ export function useIngredients() {
             quantity: Number(formValues.quantity),
             unit: formValues.unit,
             expiryDate: formValues.expiryDate || '',
+            imageUrl: formValues.imageUrl ?? null,
             imageDataUrl: formValues.imageDataUrl ?? null,
             imageName: formValues.imageName ?? null,
+            imageSource:
+              formValues.imageSource ||
+              (formValues.imageDataUrl ? 'upload' : formValues.imageUrl ? 'auto' : 'none'),
             updatedAt: now,
           }
           return updatedItem
@@ -246,6 +351,7 @@ export function useIngredients() {
     dataSource: apiEnabled ? 'api' : 'local',
     refreshIngredients,
     addIngredient,
+    addMultipleIngredients,
     updateIngredient,
     deleteIngredient,
     categoryCounts,

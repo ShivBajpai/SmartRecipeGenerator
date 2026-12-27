@@ -22,6 +22,14 @@ export function isIngredientsApiConfigured() {
 }
 
 export function fromApiIngredient(raw) {
+  const imageUrl = raw.image_url || raw.imageUrl || null
+  const imageDataUrl = raw.imageDataUrl || null
+  let imageSource = raw.image_source || raw.imageSource || 'none'
+  if (imageSource === 'none') {
+    if (imageDataUrl) imageSource = 'upload'
+    else if (imageUrl) imageSource = 'auto'
+  }
+
   return {
     id: raw.id,
     name: raw.name || '',
@@ -29,13 +37,19 @@ export function fromApiIngredient(raw) {
     quantity: Number(raw.quantity) || 1,
     unit: raw.unit || 'pieces',
     expiryDate: raw.expiry_date || raw.expiryDate || '',
-    imageDataUrl: raw.image_url || raw.imageDataUrl || null,
+    imageUrl,
+    imageDataUrl,
     imageName: raw.imageName || null,
+    imageSource,
     createdAt: raw.created_at || raw.createdAt || new Date().toISOString(),
     updatedAt: raw.updated_at || raw.updatedAt || new Date().toISOString(),
   }
 }
 
+/**
+ * Only sends fields currently accepted by origin/main validate_ingredient_payload.
+ * Future backend support for `image_url` and `image_source` is documented in the report.
+ */
 export function toApiIngredient(formValues) {
   return {
     name: String(formValues.name || '').trim(),
@@ -69,7 +83,7 @@ export async function deleteIngredientApi(id) {
 
 /**
  * Send an uploaded File object to Gemini image identification endpoint.
- * Returns [{ name, description }] for user confirmation (does not auto-save).
+ * Returns [{ name, description, confidence? }] for user confirmation (does not auto-save).
  */
 export async function identifyIngredientsImageApi(file) {
   const formData = new FormData()
@@ -77,7 +91,19 @@ export async function identifyIngredientsImageApi(file) {
   const response = await apiClient.post('/api/ingredients/identify', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   })
-  return Array.isArray(response.data?.data?.ingredients)
+  const rawList = Array.isArray(response.data?.data?.ingredients)
     ? response.data.data.ingredients
     : []
+
+  return rawList
+    .filter((item) => item && typeof item.name === 'string' && item.name.trim())
+    .map((item) => ({
+      name: item.name.trim(),
+      description: typeof item.description === 'string' ? item.description.trim() : '',
+      // Only preserve confidence if the backend actually returned one (never invent a score)
+      confidence:
+        typeof item.confidence === 'number' && Number.isFinite(item.confidence)
+          ? item.confidence
+          : null,
+    }))
 }

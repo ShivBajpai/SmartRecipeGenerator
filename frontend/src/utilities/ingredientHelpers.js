@@ -120,7 +120,8 @@ export function getExpiryInfo(expiryDate) {
 export function validateImageFile(file) {
   if (!file) return { valid: false, error: 'Please select an image file.' }
 
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+  const mime = file.type === 'image/jpg' ? 'image/jpeg' : file.type
+  if (!ALLOWED_IMAGE_TYPES.includes(mime)) {
     return {
       valid: false,
       error: `Unsupported image format. Please choose ${ALLOWED_IMAGE_LABEL}.`,
@@ -136,6 +137,50 @@ export function validateImageFile(file) {
   }
 
   return { valid: true, error: null }
+}
+
+/**
+ * Resize and compress a user-uploaded image into a compact JPEG thumbnail data URL
+ * so preview persistence never dumps multi-MB raw files into localStorage.
+ */
+export function compressImageToThumbnail(file, maxDimension = 480, quality = 0.78) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'))
+    reader.onload = () => {
+      const img = new Image()
+      img.onerror = () => reject(new Error('Could not decode the selected image file.'))
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height, 1))
+        const width = Math.max(1, Math.round(img.width * scale))
+        const height = Math.max(1, Math.round(img.height * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(String(reader.result))
+          return
+        }
+        ctx.drawImage(img, 0, 0, width, height)
+        resolve(canvas.toDataURL('image/jpeg', quality))
+      }
+      img.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+export function findDuplicateIngredient(ingredients, candidateName, excludeId = null) {
+  const norm = String(candidateName || '').trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!norm || !Array.isArray(ingredients)) return null
+  return (
+    ingredients.find((item) => {
+      if (excludeId && item.id === excludeId) return false
+      const existingNorm = String(item.name || '').trim().toLowerCase().replace(/\s+/g, ' ')
+      return existingNorm === norm
+    }) || null
+  )
 }
 
 export function readFileAsDataUrl(file) {
