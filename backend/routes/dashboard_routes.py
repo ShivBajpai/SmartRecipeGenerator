@@ -9,7 +9,9 @@ from database import (
     delete_user_document,
     get_user_documents,
     get_user_preferences,
+    get_user_profile,
     save_user_preferences,
+    upsert_user_profile,
 )
 from services import FOOD_SAFETY_NOTE, enrich_and_sort_leftovers
 from utils import (
@@ -42,6 +44,45 @@ def _sort_newest_first(items: list[dict]) -> list[dict]:
         key=lambda item: str(item.get("created_at") or ""),
         reverse=True,
     )
+
+
+@dashboard_bp.route("/auth/sync", methods=["POST"])
+@require_auth
+def sync_authenticated_user():
+    """Store or update the verified Google user's profile in Firestore on login."""
+    try:
+        user_id = get_authenticated_user_id()
+        stored = upsert_user_profile(user_id, g.user)
+    except (FirebaseInitializationError, FirestoreOperationError) as exc:
+        return error_response(str(exc), 503)
+
+    return jsonify({
+        "success": True,
+        "message": "User account synced",
+        "user": stored,
+    }), 200
+
+
+@dashboard_bp.route("/auth/me", methods=["GET"])
+@require_auth
+def get_authenticated_user():
+    """Return the currently authenticated user's stored profile and preferences."""
+    try:
+        user_id = get_authenticated_user_id()
+        stored = get_user_profile(user_id)
+    except (FirebaseInitializationError, FirestoreOperationError) as exc:
+        return error_response(str(exc), 503)
+
+    if stored is None:
+        return jsonify({
+            "success": True,
+            "user": {**g.user, "preferences": {}},
+        }), 200
+
+    return jsonify({
+        "success": True,
+        "user": stored,
+    }), 200
 
 
 @dashboard_bp.route("/dashboard", methods=["GET"])

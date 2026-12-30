@@ -203,3 +203,37 @@ def test_preferences_get_and_put(client):
     with patch("utils.auth.verify_firebase_token", return_value=MOCK_DECODED):
         assert client.put("/api/preferences", json={"default_servings": 0}, headers=AUTH_HEADERS).status_code == 400
         assert client.put("/api/preferences", json={"unknown_key": "x"}, headers=AUTH_HEADERS).status_code == 400
+
+
+def test_auth_sync_and_me(client):
+    """POST /api/auth/sync stores Google profile in Firestore; GET /api/auth/me reads it."""
+    stored_profile = {
+        "uid": "firebase_uid_1",
+        "email": "student@example.com",
+        "name": "Test User",
+        "picture": None,
+        "auth_provider": "google",
+        "preferences": {},
+    }
+
+    with (
+        patch("utils.auth.verify_firebase_token", return_value=MOCK_DECODED),
+        patch("routes.dashboard_routes.upsert_user_profile", return_value=stored_profile) as mock_upsert,
+    ):
+        res_sync = client.post("/api/auth/sync", headers=AUTH_HEADERS)
+    assert res_sync.status_code == 200
+    assert res_sync.get_json()["success"] is True
+    assert res_sync.get_json()["user"]["uid"] == "firebase_uid_1"
+    mock_upsert.assert_called_once()
+
+    with (
+        patch("utils.auth.verify_firebase_token", return_value=MOCK_DECODED),
+        patch("routes.dashboard_routes.get_user_profile", return_value=stored_profile),
+    ):
+        res_me = client.get("/api/auth/me", headers=AUTH_HEADERS)
+    assert res_me.status_code == 200
+    assert res_me.get_json()["user"]["auth_provider"] == "google"
+
+    # Unauthenticated requests must be rejected with 401
+    assert client.post("/api/auth/sync").status_code == 401
+    assert client.get("/api/auth/me").status_code == 401
