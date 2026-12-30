@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import shakshukaPhoto from '../assets/recipes/tomato-spinach-shakshuka.jpg'
 import pastaPhoto from '../assets/recipes/tomato-spinach-pasta.jpg'
@@ -31,11 +31,17 @@ import {
  */
 function LoginPage() {
   const navigate = useNavigate()
-  const { settings, updateSettings } = useUserProfile()
+  const { isAuthenticated, settings, updateSettings } = useUserProfile()
   const [authError, setAuthError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
   const firebaseReady = isFirebaseClientConfigured()
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/', { replace: true })
+    }
+  }, [isAuthenticated, navigate])
 
   function cycleTheme() {
     const order = ['light', 'dark', 'system']
@@ -48,7 +54,6 @@ function LoginPage() {
     setIsLoading(true)
     try {
       await signInWithGoogle()
-      setLocalPreviewAccess(true)
       navigate('/', { replace: true })
     } catch (error) {
       setAuthError(
@@ -147,8 +152,8 @@ function LoginPage() {
 
             <p className="text-center text-[11.5px] leading-relaxed text-ink-subtle">
               {firebaseReady
-                ? 'Firebase configuration detected. Complete SDK install to enable OAuth.'
-                : 'Local preview stores data safely in your browser until Google OAuth keys are configured.'}
+                ? 'Your Google login stays signed in until you choose to log out.'
+                : 'Add your Firebase Web App keys to frontend/.env to enable real Google Sign-In.'}
             </p>
           </div>
 

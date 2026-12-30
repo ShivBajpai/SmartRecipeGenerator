@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { UserProfileContext } from '../hooks/useUserProfile'
 import {
+  signOutUser,
+  subscribeToAuthState,
+  syncUserWithBackend,
+} from '../services/authService'
+import {
   APP_SETTINGS_STORAGE_KEY,
   DEFAULT_APP_SETTINGS,
   DEFAULT_USER_PREFERENCES,
@@ -40,11 +45,12 @@ function resolveTheme(mode) {
 }
 
 /**
- * Shared React Context provider exposing live YumAi User Profile, Cooking Preferences,
- * and App Settings (Light / Dark / System theme, reminders) with localStorage persistence
- * and cross-tab sync.
+ * Shared React Context provider exposing live YumAi auth session, User Profile,
+ * Cooking Preferences, and App Settings with persistent Firebase Auth + localStorage.
  */
 function UserProfileProvider({ children }) {
+  const [authUser, setAuthUser] = useState(null)
+  const [authLoading, setAuthLoading] = useState(true)
   const [profile, setProfile] = useState(() =>
     readJson(USER_PROFILE_STORAGE_KEY, DEFAULT_USER_PROFILE),
   )
@@ -55,6 +61,29 @@ function UserProfileProvider({ children }) {
     readJson(APP_SETTINGS_STORAGE_KEY, DEFAULT_APP_SETTINGS),
   )
   const [storageWarning, setStorageWarning] = useState('')
+
+  // Restore persistent Firebase Google login across refreshes until user logs out
+  useEffect(() => {
+    const unsubscribe = subscribeToAuthState(async (user) => {
+      setAuthUser(user)
+      if (user) {
+        setProfile((prev) => {
+          const next = {
+            ...prev,
+            name: user.name || prev.name,
+            email: user.email || prev.email,
+            avatarUrl: user.picture || prev.avatarUrl || '',
+          }
+          writeJson(USER_PROFILE_STORAGE_KEY, next)
+          return next
+        })
+        // Sync account metadata with Flask + Firestore backend
+        await syncUserWithBackend()
+      }
+      setAuthLoading(false)
+    })
+    return () => unsubscribe()
+  }, [])
 
   // Apply resolved theme (supports 'light' | 'dark' | 'system') immediately
   useEffect(() => {
@@ -121,10 +150,19 @@ function UserProfileProvider({ children }) {
     })
   }, [])
 
+  const logout = useCallback(async () => {
+    await signOutUser()
+    setAuthUser(null)
+  }, [])
+
   const initials = useMemo(() => getInitials(profile.name), [profile.name])
 
   const value = useMemo(
     () => ({
+      authUser,
+      authLoading,
+      isAuthenticated: Boolean(authUser),
+      logout,
       profile,
       initials,
       updateProfile,
@@ -136,6 +174,9 @@ function UserProfileProvider({ children }) {
       storageWarning,
     }),
     [
+      authUser,
+      authLoading,
+      logout,
       profile,
       initials,
       updateProfile,

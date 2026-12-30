@@ -145,7 +145,7 @@ export async function askCookingAssistant({
     // (note: backend currently accepts recipe_name, ingredients[], question)
     const contextIngredients =
       scaledIngredients.length > 0
-        ? scaledIngredients.map((item) => `${item.quantity} ${item.unit} ${item.name}`.trim())
+        ? scaledIngredients.map((item) => `${item.scaledQuantity ?? item.quantity ?? ''} ${item.unit || ''} ${item.name || ''}`.trim()).filter(Boolean)
         : pantryIngredients.map((item) =>
             typeof item === 'string'
               ? item

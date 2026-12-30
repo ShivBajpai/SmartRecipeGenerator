@@ -14,9 +14,11 @@ from .firebase import (
     get_firestore_client,
     get_user_documents,
     get_user_preferences,
+    get_user_profile,
     initialize_firebase,
     save_user_preferences,
     update_user_document,
+    upsert_user_profile,
 )
 
 __all__ = [
@@ -29,7 +31,9 @@ __all__ = [
     "get_firestore_client",
     "get_user_documents",
     "get_user_preferences",
+    "get_user_profile",
     "initialize_firebase",
     "save_user_preferences",
     "update_user_document",
+    "upsert_user_profile",
 ]

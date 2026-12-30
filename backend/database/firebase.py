@@ -300,3 +300,51 @@ def save_user_preferences(user_id: str, preferences: dict[str, Any]) -> dict[str
     except FirebaseError as exc:
         logger.exception("Firestore save preferences error: %s", exc)
         raise FirestoreOperationError("Failed to save user preferences.") from exc
+
+
+def upsert_user_profile(user_id: str, profile: dict[str, Any]) -> dict[str, Any]:
+    """Create or update a Google-authenticated user's profile on users/{user_id}."""
+    if not isinstance(user_id, str) or not user_id.strip() or "/" in user_id:
+        raise ValueError("user_id must be a non-empty string without '/'.")
+
+    db = get_firestore_client()
+    doc_ref = db.collection("users").document(user_id.strip())
+    now = _utc_now_iso()
+
+    try:
+        snapshot = doc_ref.get()
+        existing = (snapshot.to_dict() or {}) if snapshot.exists else {}
+        payload = {
+            "uid": user_id.strip(),
+            "email": profile.get("email") or existing.get("email"),
+            "name": profile.get("name") or existing.get("name") or "YumAi User",
+            "picture": profile.get("picture") or existing.get("picture"),
+            "auth_provider": "google",
+            "created_at": existing.get("created_at") or now,
+            "last_login_at": now,
+            "updated_at": now,
+        }
+        doc_ref.set(payload, merge=True)
+        return {
+            **payload,
+            "preferences": existing.get("preferences") if isinstance(existing.get("preferences"), dict) else {},
+        }
+    except FirebaseError as exc:
+        logger.exception("Firestore upsert user profile error: %s", exc)
+        raise FirestoreOperationError("Failed to save user profile.") from exc
+
+
+def get_user_profile(user_id: str) -> dict[str, Any] | None:
+    """Fetch a user's stored profile document from users/{user_id}."""
+    if not isinstance(user_id, str) or not user_id.strip() or "/" in user_id:
+        raise ValueError("user_id must be a non-empty string without '/'.")
+
+    db = get_firestore_client()
+    try:
+        snapshot = db.collection("users").document(user_id.strip()).get()
+        if not snapshot.exists:
+            return None
+        return snapshot.to_dict() or {}
+    except FirebaseError as exc:
+        logger.exception("Firestore read user profile error: %s", exc)
+        raise FirestoreOperationError("Failed to read user profile.") from exc

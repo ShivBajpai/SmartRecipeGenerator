@@ -1,17 +1,23 @@
+import { initializeApp, getApps, getApp } from 'firebase/app'
+import {
+  browserLocalPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  setPersistence,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth'
+import apiClient, { isBackendConfigured, setAuthTokenProvider } from './apiClient'
+
 /**
- * YumAi Google Authentication readiness module.
+ * YumAi Google Authentication service powered by Firebase Auth.
  *
- * IMPORTANT:
- * Inspection of the repository confirmed:
- * - Backend (`origin/main:backend/utils/auth.py`) already verifies Firebase ID tokens
- *   via `Authorization: Bearer <FIREBASE_ID_TOKEN>` using Firebase Admin SDK.
- * - Frontend (`frontend/package.json`) does NOT yet have the `firebase` client SDK
- *   installed, and no `VITE_FIREBASE_*` web app config keys exist in `frontend/.env`.
- *
- * Per project safety rules, this module NEVER fabricates fake Google login tokens
- * or fake user emails. Once `npm install firebase` is run and the public Firebase
- * web config variables are added to `frontend/.env`, wire `signInWithPopup` here
- * and pass the ID token to `setAuthTokenProvider(...)` in `apiClient.js`.
+ * - Uses `browserLocalPersistence` so signed-in users STAY logged in across
+ *   page reloads and browser restarts until they explicitly log out.
+ * - Registers a token provider on `apiClient.js` so every protected Flask
+ *   request automatically carries `Authorization: Bearer <FIREBASE_ID_TOKEN>`.
+ * - Syncs verified Google account profiles to Firestore via POST /api/auth/sync.
  */
 
 const FIREBASE_WEB_CONFIG = {
@@ -22,6 +28,9 @@ const FIREBASE_WEB_CONFIG = {
 }
 
 export const PREVIEW_ACCESS_STORAGE_KEY = 'yumai_preview_access_v1'
+
+let cachedAuth = null
+let googleProvider = null
 
 export function isFirebaseClientConfigured() {
   return Boolean(
@@ -39,6 +48,30 @@ export function getMissingFirebaseConfigKeys() {
   if (!FIREBASE_WEB_CONFIG.projectId) missing.push('VITE_FIREBASE_PROJECT_ID')
   if (!FIREBASE_WEB_CONFIG.appId) missing.push('VITE_FIREBASE_APP_ID')
   return missing
+}
+
+function getFirebaseAuth() {
+  if (!isFirebaseClientConfigured()) return null
+  if (cachedAuth) return cachedAuth
+
+  const app = getApps().length > 0 ? getApp() : initializeApp(FIREBASE_WEB_CONFIG)
+  cachedAuth = getAuth(app)
+  googleProvider = new GoogleAuthProvider()
+  googleProvider.setCustomParameters({ prompt: 'select_account' })
+
+  // Persist login session across refreshes and browser restarts until logout
+  setPersistence(cachedAuth, browserLocalPersistence).catch(() => {
+    // Browser may restrict persistence in private contexts
+  })
+
+  // Automatically attach fresh Firebase ID tokens to all Axios API requests
+  setAuthTokenProvider(async () => {
+    const user = cachedAuth?.currentUser
+    if (!user) return null
+    return user.getIdToken()
+  })
+
+  return cachedAuth
 }
 
 export function hasLocalPreviewAccess() {
@@ -62,19 +95,81 @@ export function setLocalPreviewAccess(enabled) {
 }
 
 /**
- * Attempt real Google OAuth sign-in.
- * Throws a clear, honest configuration error when Firebase client SDK/keys
- * are not yet configured—never simulates fake authentication.
+ * Sync the currently authenticated Google user's profile with Firestore via Flask.
+ */
+export async function syncUserWithBackend() {
+  if (!isBackendConfigured()) return null
+  try {
+    const response = await apiClient.post('/api/auth/sync')
+    return response.data?.user || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Subscribe to Firebase auth state changes so returning users stay signed in.
+ */
+export function subscribeToAuthState(callback) {
+  const auth = getFirebaseAuth()
+  if (!auth) {
+    callback(null)
+    return () => {}
+  }
+
+  return onAuthStateChanged(auth, (firebaseUser) => {
+    if (!firebaseUser) {
+      callback(null)
+      return
+    }
+    callback({
+      uid: firebaseUser.uid,
+      email: firebaseUser.email || '',
+      name: firebaseUser.displayName || 'YumAi User',
+      picture: firebaseUser.photoURL || null,
+    })
+  })
+}
+
+/**
+ * Sign in with a real Google account via Firebase OAuth popup, persist the
+ * session locally, and store/update the account in Firestore on the backend.
  */
 export async function signInWithGoogle() {
   if (!isFirebaseClientConfigured()) {
     const missing = getMissingFirebaseConfigKeys().join(', ')
     throw new Error(
-      `Google sign-in is not configured yet. Install the "firebase" package in frontend/ and set ${missing} in frontend/.env (matching your backend Firebase project).`,
+      `Google sign-in needs your public Firebase Web App config in frontend/.env: ${missing}. (Find these in Firebase Console -> Project Settings -> Your apps -> Web app.)`,
     )
   }
 
-  throw new Error(
-    'Firebase configuration detected, but the "firebase" client SDK is not installed in frontend/package.json yet. Run "npm install firebase" to activate Google OAuth popup sign-in.',
-  )
+  const auth = getFirebaseAuth()
+  await setPersistence(auth, browserLocalPersistence)
+  const credential = await signInWithPopup(auth, googleProvider)
+  const firebaseUser = credential.user
+
+  // Force token refresh so backend immediately accepts it
+  await firebaseUser.getIdToken(true)
+  const backendUser = await syncUserWithBackend()
+
+  setLocalPreviewAccess(false)
+
+  return {
+    uid: firebaseUser.uid,
+    email: firebaseUser.email || backendUser?.email || '',
+    name: firebaseUser.displayName || backendUser?.name || 'YumAi User',
+    picture: firebaseUser.photoURL || backendUser?.picture || null,
+    preferences: backendUser?.preferences || {},
+  }
+}
+
+/**
+ * Sign out from Firebase Auth and clear local preview access.
+ */
+export async function signOutUser() {
+  setLocalPreviewAccess(false)
+  const auth = getFirebaseAuth()
+  if (auth) {
+    await signOut(auth)
+  }
 }

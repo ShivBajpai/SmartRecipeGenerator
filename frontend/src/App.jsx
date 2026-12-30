@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import Loader from './components/Loader'
+import { useUserProfile } from './hooks/useUserProfile'
 import CookingAssistantPage from './pages/CookingAssistantPage'
 import CookingHistoryPage from './pages/CookingHistoryPage'
 import FavouritesPage from './pages/FavouritesPage'
@@ -14,12 +16,17 @@ import SmartIngredientInputPage from './pages/SmartIngredientInputPage'
 import { hasLocalPreviewAccess } from './services/authService'
 
 /**
- * Lightweight route gate: shows the YumAi /login welcome page first
- * until the user either completes Google sign-in (once Firebase is configured)
- * or clicks "Explore in Local Preview".
+ * Route gate: waits for Firebase Auth to restore persistent login session,
+ * then allows access for signed-in Google users or explicit local preview users.
  */
 function ProtectedApp({ children }) {
-  if (!hasLocalPreviewAccess()) {
+  const { authLoading, isAuthenticated } = useUserProfile()
+
+  if (authLoading) {
+    return <Loader fullScreen label="Checking your session..." />
+  }
+
+  if (!isAuthenticated && !hasLocalPreviewAccess()) {
     return <Navigate to="/login" replace />
   }
   return <Layout>{children}</Layout>
